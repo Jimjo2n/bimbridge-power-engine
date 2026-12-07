@@ -318,6 +318,43 @@ namespace Bimbridge.Engine.Coverage
                 if (e == null) throw new System.InvalidOperationException("Expand: does not exist " + kv.Key);
                 e.PostableCommands = e.PostableCommands.Concat(kv.Value).Distinct().ToArray();
             }
+
+            // 1.0: capabilities that moved from dynamic C# (or missing) to a typed operation, document verb or read check.
+            const string Proj = "src/Bimbridge.Addin/Revit/Writes/PlanBuilder.Project.cs", ProjApply = "src/Bimbridge.Addin/Revit/Writes/PlanApplier.Project.cs";
+            const string Cad = "src/Bimbridge.Addin/Revit/Families/ExportOps.Cad.cs", Collab = "src/Bimbridge.Addin/Revit/Families/CollabOps.cs", Studies = "src/Bimbridge.Addin/Revit/RequestHandler.Studies.cs";
+            var upgraded = new Dictionary<string, (string Strategy, string[] Impl, string Verifier)>
+            {
+                ["F01-DOC-PURGE-001"] = ("typed:purge", new[] { Proj }, "every purged element listed in the diff and re-read as deleted"),
+                ["F04-PARAM-SHARED-001"] = ("typed:shared_param_bind", new[] { Proj, ProjApply }, "binding re-read: instance/type and categories"),
+                ["F24-VIEW-FILTER-001"] = ("typed:view_filter_create", new[] { Proj, ProjApply }, "filter re-read: categories and views where it is applied"),
+                ["F24-VIEW-TEMPLATE-001"] = ("typed:view_template_create", new[] { Proj, ProjApply }, "template re-read: IsTemplate and name"),
+                ["F27-REVISION-001"] = ("typed:revision_create", new[] { Proj, ProjApply }, "revision re-read: description"),
+                ["F30-WS-CREATE-001"] = ("typed:workset_create", new[] { Proj, ProjApply }, "workset name re-read in the workset table"),
+                ["F09-COLORFILL-001"] = ("typed:color_by_param", new[] { Proj }, "per-element overrides re-read in the view"),
+                ["F34-EXPORT-DWG-001"] = ("doc:dwg", new[] { Cad }, "new files in the folder, size and SHA-256"),
+                ["F34-EXPORT-NWC-001"] = ("doc:nwc", new[] { Cad }, "new file, size and SHA-256"),
+                ["F33-RENDER-IMG-001"] = ("doc:image", new[] { Cad }, "new PNG files, size and SHA-256"),
+                ["F30-OWN-001"] = ("doc:relinquish", new[] { Collab }, "owned worksets re-read; IsWorkshared after enabling"),
+            };
+            foreach (var kv in upgraded)
+            {
+                var e = l.FirstOrDefault(c => c.Id == kv.Key) ?? throw new System.InvalidOperationException("1.0 upgrade: does not exist " + kv.Key);
+                e.Strategy = kv.Value.Strategy;
+                e.Status = CoverageStatus.IMPLEMENTED_UNVERIFIED;
+                e.Implementation = kv.Value.Impl;
+                e.Tests = new[] { "ProjectOpsTests" };
+                e.Verifier = kv.Value.Verifier;
+                e.Limitations = "1.0: compiled 2022–2027 and validated offline; not run inside Revit (no native campaign for 1.0)";
+            }
+            l.AddRange(new[]
+            {
+                Engine("F33-LIGHT-CALC-001", "F33", "analysis", "Lighting study: average illuminance per room (lumen method)", "Lighting study", "ANALYZE",
+                    "lux and footcandles per room, fixtures and lumens, rooms below a target", new[] { "src/Bimbridge.Engine/Qa/LightingStudy.cs", Studies }, new[] { "ProjectOpsTests" },
+                    "lumen-method math tested offline; room assignment by FamilyInstance.Room or room at point", "lumen method (average), not point-by-point; flux from a fixture parameter"),
+                WithLimits(Typed("F27-SHEET-DUP-001", "F27", "sheets", "Duplicate sheets (empty, with views, with detailing)", "Duplicate sheet", "DUPLICATE", "sheet_duplicate",
+                    "copy numbered original + suffix", new[] { "ProjectOpsTests" }), "Revit 2023+ (ViewSheet.Duplicate)"),
+                Typed("F27-VIEWPORT-ALIGN-001", "F27", "sheets", "Align viewports to a reference sheet", "Align viewports", "MOVE", "viewport_align", "viewport centers equal to the reference", new[] { "ProjectOpsTests" }),
+            });
         }
     }
 }

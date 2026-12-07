@@ -102,6 +102,15 @@ namespace Bimbridge.Addin.Revit.Writes
                 case "conduit_create": case "conduit_route": ConduitCreateOp(ctx, op, c); break;
                 case "circuit_create": CircuitCreateOp(ctx, op, ids, c); break;
                 case "schedule_create": ScheduleCreateOp(ctx, op, c); break;
+                case "workset_create": WorksetCreateOp(ctx, op, c); break;
+                case "view_template_create": ViewTemplateCreateOp(ctx, op, c); break;
+                case "view_filter_create": ViewFilterCreateOp(ctx, op, c); break;
+                case "revision_create": RevisionCreateOp(ctx, op, c); break;
+                case "purge": PurgeOp(ctx, op, c); break;
+                case "color_by_param": ColorByParamOp(ctx, op, c); break;
+                case "shared_param_bind": SharedParamBindOp(ctx, op, c); break;
+                case "sheet_duplicate": SheetDuplicateOp(ctx, op, ids, c); break;
+                case "viewport_align": ViewportAlignOp(ctx, op, ids, c); break;
                 default: throw new QueryException("operation not implemented: " + op.Kind);
             }
             c.Finish();

@@ -294,6 +294,17 @@ namespace Bimbridge.Engine
                 case "schedule_create":
                     ModelOps.Validate(s.Kind, o, s);
                     break;
+                case "workset_create":
+                case "view_template_create":
+                case "view_filter_create":
+                case "revision_create":
+                case "purge":
+                case "color_by_param":
+                case "shared_param_bind":
+                case "sheet_duplicate":
+                case "viewport_align":
+                    ProjectOps.Validate(s);
+                    break;
                 case "filled_region":
                 {
                     var fp = OpCatalog.Points(o["points"], "filled_region points", 3, 200, false);

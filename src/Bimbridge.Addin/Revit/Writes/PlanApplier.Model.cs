@@ -383,6 +383,7 @@ namespace Bimbridge.Addin.Revit.Writes
         /// <summary>What does not match the request in a created element; null if everything matches.</summary>
         private string CheckMade(Made m)
         {
+            if (ProjectKinds.Contains(m.Kind)) return CheckProject(m);
             var e = _doc.GetElement(m.Id);
             if (e == null) return "no longer exists";
             var t = m.T;

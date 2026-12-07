@@ -77,6 +77,9 @@ namespace Bimbridge.Engine
             "DOCUMENT (act or doc_op): save | save_as as=path [overwrite=yes] | sync [comment=] [relinquish=si] | " +
             "pdf sheet_set=\"NON-UNIT LIGHTING\" or sheets=$x|10E.01.NUL,10E.02.NUL [folder=] [name=] | " +
             "ifc [version=ifc2x3|ifc4|ifc4dtv] [view=] [quantities=si] [folder=] [name=] | schedule_csv schedule=<name|id> [folder=] [name=] | close [save=si|discard=si].\n" +
+            "dwg views=<views or sheet numbers> [setup=<DWG export setup>] [merged=si] | nwc [views=<one 3D view>] [links=si] | fbx views=<3D view> | " +
+            "image views=… [pixels=2000] (all with [folder=] [name=]).\n" +
+            "COLLABORATION: enable_worksharing [levels_workset=] [workset=] | relinquish | reload_latest; who owns what: check ownership ids=….\n" +
             "Each one runs as a job (job_id if it takes a while) and is VERIFIED: file exists, new timestamp, size, SHA-256, PDF pages; sync confirms by event. " +
             "Does not close the active document (Revit does not allow it through the API). Permission D or W.";
 
