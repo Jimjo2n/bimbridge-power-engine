@@ -79,7 +79,7 @@ namespace Bimbridge.Engine
             "ifc [version=ifc2x3|ifc4|ifc4dtv] [view=] [quantities=si] [folder=] [name=] | schedule_csv schedule=<name|id> [folder=] [name=] | close [save=si|discard=si].\n" +
             "dwg views=<views or sheet numbers> [setup=<DWG export setup>] [merged=si] | nwc [views=<one 3D view>] [links=si] | fbx views=<3D view> | " +
             "image views=… [pixels=2000] (all with [folder=] [name=]).\n" +
-            "COLLABORATION: enable_worksharing [levels_workset=] [workset=] | relinquish | reload_latest | link_reload/link_unload link=<name>; who owns what: check ownership ids=….\n" +
+            "COLLABORATION: enable_worksharing [levels_workset=] [workset=] | relinquish | reload_latest | link_reload/link_unload link=<name> | open_ifc path= | link_pointcloud path= | family_create template=<.rft> as=<.rfa> extrusions=[{points,height,offset}] [load=si]; who owns what: check ownership ids=….\n" +
             "Each one runs as a job (job_id if it takes a while) and is VERIFIED: file exists, new timestamp, size, SHA-256, PDF pages; sync confirms by event. " +
             "Does not close the active document (Revit does not allow it through the API). Permission D or W.";
 

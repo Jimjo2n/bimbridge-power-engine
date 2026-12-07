@@ -117,6 +117,22 @@ namespace Bimbridge.Addin.Revit.Writes
                 case "cable_tray_create": CableTrayCreateOp(ctx, op, c); break;
                 case "mep_connect": MepConnectOp(ctx, op, c); break;
                 case "copy_from_doc": CopyFromDocOp(ctx, op, ids, c); break;
+                case "material_create": MaterialCreateOp(ctx, op, c); break;
+                case "type_duplicate": TypeDuplicateOp(ctx, op, c); break;
+                case "assembly_create": AssemblyCreateOp(ctx, op, ids, c); break;
+                case "parts_create": PartsCreateOp(ctx, op, ids, c); break;
+                case "curtain_grid_add": CurtainGridAddOp(ctx, op, ids, c); break;
+                case "wall_sweep_create": WallSweepCreateOp(ctx, op, ids, c); break;
+                case "floor_from_room": FloorFromRoomOp(ctx, op, ids, c); break;
+                case "toposolid_create": ToposolidCreateOp(ctx, op, c); break;
+                case "text_replace": TextReplaceOp(ctx, op, c); break;
+                case "sheet_layout": SheetLayoutOp(ctx, op, c); break;
+                case "units_set": UnitsSetOp(ctx, op, c); break;
+                case "line_style_create": LineStyleCreateOp(ctx, op, c); break;
+                case "mep_route": MepRouteOp(ctx, op, c); break;
+                case "place_grid": PlaceGridOp(ctx, op, ids, c); break;
+                case "rebar_create": RebarCreateOp(ctx, op, c); break;
+                case "steel_connection": SteelConnectionOp(ctx, op, ids, c); break;
                 default: throw new QueryException("operation not implemented: " + op.Kind);
             }
             c.Finish();

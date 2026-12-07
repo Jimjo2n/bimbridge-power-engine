@@ -21,6 +21,8 @@ namespace Bimbridge.Addin.Revit.Writes
         {
             "workset_create", "view_template_create", "view_filter_create", "revision_create", "shared_param_bind", "sheet_duplicate",
             "structural_create", "railing_create", "roof_create", "cable_tray_create", "mep_connect", "copy_from_doc",
+            "material_create", "type_duplicate", "assembly_create", "parts_create", "curtain_grid_add", "wall_sweep_create", "floor_from_room",
+            "toposolid_create", "units_set", "line_style_create", "mep_route", "rebar_create", "steel_connection",
         };
 
         private string ProjectGuard(string op, Dictionary<string, object> t)
@@ -160,6 +162,11 @@ namespace Bimbridge.Addin.Revit.Writes
                 {
                     var a = PlanBuilder.FindConnector(_doc, WriteKit.L(t, "a"), (int)WriteKit.L(t, "ac"));
                     var b = PlanBuilder.FindConnector(_doc, WriteKit.L(t, "b"), (int)WriteKit.L(t, "bc"));
+                    if (WriteKit.B(t, "tee"))
+                    {
+                        var c3 = PlanBuilder.FindConnector(_doc, WriteKit.L(t, "c"), (int)WriteKit.L(t, "cc"));
+                        return new[] { Track(opIndex, op, _doc.Create.NewTeeFitting(a, b, c3).Id, t) };
+                    }
                     if (WriteKit.B(t, "elbow"))
                     {
                         var fitting = _doc.Create.NewElbowFitting(a, b);
@@ -177,8 +184,143 @@ namespace Bimbridge.Addin.Revit.Writes
                     foreach (var id in copied) Track(opIndex, op, id, t);
                     return copied;
                 }
+                case "material_create":
+                {
+                    var m = (Material)_doc.GetElement(Material.Create(_doc, WriteKit.S(t, "name")));
+                    if (WriteKit.S(t, "color") is string hex && WriteKit.TryColor(hex, out var col)) m.Color = col;
+                    if (t.ContainsKey("transparency")) m.Transparency = (int)WriteKit.L(t, "transparency");
+                    return new[] { Track(opIndex, op, m.Id, t) };
+                }
+                case "type_duplicate":
+                    return new[] { Track(opIndex, op, ((ElementType)_doc.GetElement(Ids.ToId(WriteKit.L(t, "src")))).Duplicate(WriteKit.S(t, "name")).Id, t) };
+                case "assembly_create":
+                {
+                    var a = AssemblyInstance.Create(_doc, WriteKit.Longs(t, "ids").Select(Ids.ToId).ToList(), Ids.ToId(WriteKit.L(t, "cat")));
+                    if (WriteKit.S(t, "name") is string an) { _doc.Regenerate(); a.AssemblyTypeName = an; }
+                    return new[] { Track(opIndex, op, a.Id, t) };
+                }
+                case "parts_create":
+                {
+                    PartUtils.CreateParts(_doc, WriteKit.Longs(t, "ids").Select(Ids.ToId).ToList());
+                    Track(opIndex, op, ElementId.InvalidElementId, t);   // parts appear after regeneration: verified by PartUtils.HasAssociatedParts
+                    return new ElementId[0];
+                }
+                case "curtain_grid_add":
+                {
+                    var w = (Wall)_doc.GetElement(Ids.ToId(WriteKit.L(t, "wall")));
+                    var lc = ((LocationCurve)w.Location).Curve;
+                    var baseZ = (w.Document.GetElement(w.LevelId) as Level)?.Elevation ?? lc.GetEndPoint(0).Z;
+                    baseZ += w.get_Parameter(BuiltInParameter.WALL_BASE_OFFSET)?.AsDouble() ?? 0;
+                    var made = new List<ElementId>();
+                    foreach (var off in ((List<object>)t["offs"]).Select(o => Convert.ToDouble(o, System.Globalization.CultureInfo.InvariantCulture)))
+                    {
+                        var u = WriteKit.B(t, "u");
+                        var start = lc.GetEndPoint(0);
+                        var p = u ? new XYZ((start.X + lc.GetEndPoint(1).X) / 2, (start.Y + lc.GetEndPoint(1).Y) / 2, baseZ + off)
+                                  : lc.Evaluate(Math.Min(off / lc.Length, 1), true) + new XYZ(0, 0, baseZ - start.Z + 1);
+                        made.Add(Track(opIndex, op, w.CurtainGrid.AddGridLine(u, p, false).Id, t));
+                    }
+                    return made;
+                }
+                case "wall_sweep_create":
+                {
+                    var info = new WallSweepInfo(WriteKit.B(t, "reveal") ? WallSweepType.Reveal : WallSweepType.Sweep, WriteKit.B(t, "vertical")) { Distance = WriteKit.D(t, "offset", 0) };
+                    var ws = WallSweep.Create((Wall)_doc.GetElement(Ids.ToId(WriteKit.L(t, "wall"))), Ids.ToId(WriteKit.L(t, "stype")), info);
+                    return new[] { Track(opIndex, op, ws.Id, t) };
+                }
+                case "floor_from_room":
+                {
+                    var room = (Room)_doc.GetElement(Ids.ToId(WriteKit.L(t, "room")));
+                    var loop = new CurveLoop();
+                    foreach (var sg in room.GetBoundarySegments(new SpatialElementBoundaryOptions()).First()) loop.Append(sg.GetCurve());
+                    var f = Floor.Create(_doc, new List<CurveLoop> { loop }, Ids.ToId(WriteKit.L(t, "stype")), room.LevelId);
+                    f.get_Parameter(BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM)?.Set(WriteKit.D(t, "offset", 0));
+                    return new[] { Track(opIndex, op, f.Id, t) };
+                }
+                case "toposolid_create":
+                {
+#if REVIT2024_OR_GREATER
+                    var ts = Toposolid.Create(_doc, PtList(t, "pts", 0), Ids.ToId(WriteKit.L(t, "ttype")), Ids.ToId(WriteKit.L(t, "level")));
+                    return new[] { Track(opIndex, op, ts.Id, t) };
+#else
+                    throw new InvalidOperationException("toposolid_create needs Revit 2024 or later");
+#endif
+                }
+                case "units_set":
+                {
+                    var units = _doc.GetUnits();
+                    var (spec, unit) = UnitIds(WriteKit.S(t, "spec"), WriteKit.S(t, "unit"));
+                    var fo = new FormatOptions(unit);
+                    if (t.ContainsKey("accuracy")) fo.Accuracy = WriteKit.D(t, "accuracy");
+                    units.SetFormatOptions(spec, fo);
+                    _doc.SetUnits(units);
+                    Track(opIndex, op, ElementId.InvalidElementId, t);
+                    return new ElementId[0];
+                }
+                case "line_style_create":
+                {
+                    var lines = _doc.Settings.Categories.get_Item(BuiltInCategory.OST_Lines);
+                    var sub = _doc.Settings.Categories.NewSubcategory(lines, WriteKit.S(t, "name"));
+                    if (WriteKit.S(t, "color") is string hex && WriteKit.TryColor(hex, out var col)) sub.LineColor = col;
+                    if (t.ContainsKey("weight")) sub.SetLineWeight((int)WriteKit.L(t, "weight"), GraphicsStyleType.Projection);
+                    return new[] { Track(opIndex, op, sub.GetGraphicsStyle(GraphicsStyleType.Projection).Id, t) };
+                }
+                case "mep_route":
+                {
+                    var p = PtList(t, "pts", 0);
+                    var lvl = Ids.ToId(WriteKit.L(t, "level"));
+                    var segs = new List<MEPCurve>();
+                    for (var i = 1; i < p.Count; i++)
+                        segs.Add(WriteKit.B(t, "duct")
+                            ? (MEPCurve)Autodesk.Revit.DB.Mechanical.Duct.Create(_doc, Ids.ToId(WriteKit.L(t, "sys")), Ids.ToId(WriteKit.L(t, "ctype")), lvl, p[i - 1], p[i])
+                            : Autodesk.Revit.DB.Plumbing.Pipe.Create(_doc, Ids.ToId(WriteKit.L(t, "sys")), Ids.ToId(WriteKit.L(t, "ctype")), lvl, p[i - 1], p[i]));
+                    var made = segs.Select(sg => Track(opIndex, op, sg.Id, t)).ToList();
+                    for (var i = 1; i < segs.Count; i++) made.Add(_doc.Create.NewElbowFitting(End(segs[i - 1], p[i]), End(segs[i], p[i])).Id);
+                    End(segs[0], p[0]).ConnectTo(PlanBuilder.FindConnector(_doc, WriteKit.L(t, "a"), (int)WriteKit.L(t, "ac")));
+                    End(segs[segs.Count - 1], p[p.Count - 1]).ConnectTo(PlanBuilder.FindConnector(_doc, WriteKit.L(t, "b"), (int)WriteKit.L(t, "bc")));
+                    return made;
+                }
+                case "rebar_create":
+                {
+                    var p = PtList(t, "pts", 0);
+                    var curves = new List<Curve>();
+                    for (var i = 1; i < p.Count; i++) curves.Add(Line.CreateBound(p[i - 1], p[i]));
+                    var r = Rebar.CreateFromCurves(_doc, RebarStyle.Standard, (RebarBarType)_doc.GetElement(Ids.ToId(WriteKit.L(t, "btype"))), null, null,
+                        _doc.GetElement(Ids.ToId(WriteKit.L(t, "host"))), Xyz(t, "normal"), curves, RebarHookOrientation.Left, RebarHookOrientation.Left, true, true);
+                    return new[] { Track(opIndex, op, r.Id, t) };
+                }
+                case "steel_connection":
+                {
+                    var h = StructuralConnectionHandler.Create(_doc, WriteKit.Longs(t, "ids").Select(Ids.ToId).ToList(), Ids.ToId(WriteKit.L(t, "ctype")));
+                    return new[] { Track(opIndex, op, h.Id, t) };
+                }
             }
             return null;
+        }
+
+        private static Connector End(MEPCurve c, XYZ at)
+        {
+            foreach (Connector x in c.ConnectorManager.Connectors) if (x.Origin.IsAlmostEqualTo(at)) return x;
+            throw new InvalidOperationException("no connector at the route vertex");
+        }
+
+        private static (ForgeTypeId Spec, ForgeTypeId Unit) UnitIds(string spec, string unit)
+        {
+            var s = spec == "area" ? SpecTypeId.Area : spec == "volume" ? SpecTypeId.Volume : spec == "angle" ? SpecTypeId.Angle : SpecTypeId.Length;
+            switch (unit)
+            {
+                case "feet": return (s, UnitTypeId.Feet);
+                case "inches": return (s, UnitTypeId.Inches);
+                case "millimeters": return (s, UnitTypeId.Millimeters);
+                case "centimeters": return (s, UnitTypeId.Centimeters);
+                case "meters": return (s, UnitTypeId.Meters);
+                case "square_feet": return (s, UnitTypeId.SquareFeet);
+                case "square_meters": return (s, UnitTypeId.SquareMeters);
+                case "cubic_feet": return (s, UnitTypeId.CubicFeet);
+                case "cubic_meters": return (s, UnitTypeId.CubicMeters);
+                case "degrees": return (s, UnitTypeId.Degrees);
+                default: return (s, UnitTypeId.FeetFractionalInches);
+            }
         }
 
         private FilterRule FilterRule(Dictionary<string, object> t)
@@ -281,6 +423,13 @@ namespace Bimbridge.Addin.Revit.Writes
             var t = m.T;
             if (m.Kind == "workset_create")
                 return WorksetTable.IsWorksetNameUnique(_doc, WriteKit.S(t, "name")) ? "the workset is not in the model" : null;
+            if (m.Kind == "parts_create")
+                return WriteKit.Longs(t, "ids").All(i => PartUtils.HasAssociatedParts(_doc, Ids.ToId(i))) ? null : "some element has no parts";
+            if (m.Kind == "units_set")
+            {
+                var (spec, unit) = UnitIds(WriteKit.S(t, "spec"), WriteKit.S(t, "unit"));
+                return _doc.GetUnits().GetFormatOptions(spec).GetUnitTypeId() == unit ? null : "the project unit did not change";
+            }
             if (m.Kind == "mep_connect" && m.Id == ElementId.InvalidElementId)
                 return PlanBuilder.FindConnector(_doc, WriteKit.L(t, "a"), (int)WriteKit.L(t, "ac"))?.IsConnected == true ? null : "the connectors are not connected";
             var e = _doc.GetElement(m.Id);
@@ -318,6 +467,14 @@ namespace Bimbridge.Addin.Revit.Writes
                     if (m.Kind == "structural_create" && Ids.ToLong(e.GetTypeId()) != WriteKit.L(t, "sym")) return "different type";
                     if (m.Kind == "roof_create" && !(e.get_Parameter(BuiltInParameter.HOST_AREA_COMPUTED)?.AsDouble() > 0)) return "no area";
                     if (m.Kind == "cable_tray_create" && !SameLine((e.Location as LocationCurve)?.Curve, Xyz(t, "a"), Xyz(t, "b"))) return "the ends do not match";
+                    return null;
+                case "material_create":
+                case "type_duplicate":
+                case "line_style_create":
+                    return name == null || e.Name == name ? null : "name '" + e.Name + "'";
+                case "assembly_create":
+                    return ((AssemblyInstance)e).GetMemberIds().Count == WriteKit.Longs(t, "ids").Count() ? null : "members do not match";
+                case "mep_route":
                     return null;
                 case "mep_connect":
                     return PlanBuilder.FindConnector(_doc, WriteKit.L(t, "a"), (int)WriteKit.L(t, "ac"))?.IsConnected == true ? null : "the fitting did not connect";

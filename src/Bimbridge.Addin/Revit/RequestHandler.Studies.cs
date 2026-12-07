@@ -204,5 +204,39 @@ namespace Bimbridge.Addin.Revit
                 };
             });
         }
+
+        /// <summary>Select similar (pyRevit): elements of the same type, or the same category with sameCategory, optionally only in a view.</summary>
+        private Task<Response> SimilarCheck(Request request, CancellationToken ct)
+        {
+            var ids = IdArgs(request);
+            if (ids.Count != 1) return Task.FromResult(Response.Fail(request.Id, Status.Invalid, "similar: ids= one element"));
+            var viewArg = Arg.GetString(request.Args, "view");
+            var byCat = Arg.GetString(request.Args, "by") == "category";
+            return ReadCheck(request, ct, doc =>
+            {
+                var e = doc.GetElement(Ids.ToId(ids[0])) ?? throw new QueryException("similar: " + ids[0] + " does not exist");
+                var col = viewArg == null ? new FilteredElementCollector(doc) : new FilteredElementCollector(doc, new Writes.ModelIndex(doc).FindView(viewArg, "similar").Id);
+                var hits = col.WhereElementIsNotElementType().Where(x => byCat ? x.Category?.Id == e.Category?.Id : x.GetTypeId() == e.GetTypeId() && x.GetTypeId() != ElementId.InvalidElementId)
+                    .Select(x => (object)Ids.ToLong(x.Id)).ToList();
+                return new Dictionary<string, object> { ["by"] = byCat ? "category" : "type", ["count"] = (long)hits.Count, ["ids"] = hits.Take(5000).ToList(), ["truncated"] = hits.Count > 5000 };
+            });
+        }
+
+        /// <summary>Clash resolution proposal for two elements: the smallest move of the first one that clears the overlap of their boxes (+ clearance).</summary>
+        private Task<Response> ClashResolveCheck(Request request, CancellationToken ct)
+        {
+            var ids = IdArgs(request);
+            if (ids.Count != 2) return Task.FromResult(Response.Fail(request.Id, Status.Invalid, "clash_resolve: ids= the element to move, then the one it clashes with"));
+            var clearance = OpCatalog.Length(request.Args, "clearance", "clash_resolve") ?? 1.0 / 12;
+            return ReadCheck(request, ct, doc =>
+            {
+                double[] Box(long id)
+                {
+                    var bb = doc.GetElement(Ids.ToId(id))?.get_BoundingBox(null) ?? throw new QueryException("clash_resolve: " + id + " has no geometry");
+                    return new[] { bb.Min.X, bb.Min.Y, bb.Min.Z, bb.Max.X, bb.Max.Y, bb.Max.Z };
+                }
+                return ClashFix.Propose(Box(ids[0]), Box(ids[1]), clearance, ids[0]);
+            });
+        }
     }
 }

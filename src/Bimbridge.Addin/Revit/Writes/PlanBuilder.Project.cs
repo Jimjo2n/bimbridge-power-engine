@@ -292,6 +292,17 @@ namespace Bimbridge.Addin.Revit.Writes
                 if (cn.IsConnected) throw new QueryException("mep_connect: connector " + idx + " of " + id + " is already connected");
                 return (id, idx, cn);
             }).ToList();
+            if (op.Args.ContainsKey("c"))
+            {
+                var (cid, cidx) = ProjectOps.Terminal(op.Args, "c", op.Kind);
+                var cc = FindConnector(ctx.Doc, cid, cidx) ?? throw new QueryException("mep_connect: " + cid + " has no connector " + cidx);
+                if (cc.IsConnected) throw new QueryException("mep_connect: connector " + cidx + " of " + cid + " is already connected");
+                AddNew(c, "tee between " + ends[0].id + ", " + ends[1].id + " and " + cid, new Dictionary<string, object>
+                {
+                    ["a"] = ends[0].id, ["ac"] = (long)ends[0].idx, ["b"] = ends[1].id, ["bc"] = (long)ends[1].idx, ["c"] = cid, ["cc"] = (long)cidx, ["tee"] = true,
+                });
+                return;
+            }
             if (ends[0].id == ends[1].id) throw new QueryException("mep_connect: a and b are the same element");
             if (ends[0].cn.Domain != ends[1].cn.Domain) throw new QueryException("mep_connect: the connectors belong to different domains (" + ends[0].cn.Domain + " / " + ends[1].cn.Domain + ")");
             var elbow = ctx.Doc.GetElement(Ids.ToId(ends[0].id)) is MEPCurve && ctx.Doc.GetElement(Ids.ToId(ends[1].id)) is MEPCurve;
@@ -316,6 +327,230 @@ namespace Bimbridge.Addin.Revit.Writes
             foreach (Document d in current.Application.Documents)
                 if (string.Equals(DocRegistry.Instance.IdOf(d), handle, StringComparison.OrdinalIgnoreCase)) return d;
             return null;
+        }
+
+        // ---------------- 1.0 block 2 ----------------
+
+        private static void NamedNew(BuildContext ctx, OpSpec op, Collector c, string kind, bool taken, Dictionary<string, object> t, string show)
+        {
+            var name = WriteKit.S(t, "name");
+            if (taken || !ctx.NewNames.Add(kind + ":" + name)) throw new QueryException(op.Kind + ": '" + name + "' already exists");
+            AddNew(c, show, t);
+        }
+
+        private static Dictionary<string, object> WithColor(OpSpec op, Dictionary<string, object> t)
+        {
+            if (Arg.GetString(op.Args, "color") is string col) t["color"] = "#" + col.Trim().TrimStart('#').ToUpperInvariant();
+            foreach (var k in new[] { "transparency", "weight" })
+                if (OpCatalog.Number(op.Args, k, op.Kind) is double v) t[k] = (long)Math.Round(v);
+            return t;
+        }
+
+        private static void MaterialCreateOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var name = Arg.GetString(op.Args, "name").Trim();
+            var taken = new FilteredElementCollector(ctx.Doc).OfClass(typeof(Material)).Any(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
+            NamedNew(ctx, op, c, "material", taken, WithColor(op, new Dictionary<string, object> { ["name"] = name }), "material " + name);
+        }
+
+        private static void TypeDuplicateOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var src = ctx.Model.FindType(Arg.GetString(op.Args, "type"), op.Kind);
+            var name = Arg.GetString(op.Args, "name").Trim();
+            var taken = ctx.Model.Types.Any(x => x.GetType() == src.GetType() && x.FamilyName == src.FamilyName && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+            NamedNew(ctx, op, c, "type:" + src.FamilyName, taken, new Dictionary<string, object> { ["src"] = Ids.ToLong(src.Id), ["name"] = name }, "type " + src.FamilyName + ": " + name + " (copy of " + src.Name + ")");
+        }
+
+        private static void AssemblyCreateOp(BuildContext ctx, OpSpec op, IList<long> ids, Collector c)
+        {
+            var first = ids.Select(i => ctx.Doc.GetElement(Ids.ToId(i))).FirstOrDefault(e => e?.Category != null) ?? throw new QueryException("assembly_create: no valid element in ids");
+            var t = new Dictionary<string, object> { ["ids"] = ids.Select(x => (object)x).ToList(), ["cat"] = Ids.ToLong(first.Category.Id) };
+            if (Arg.GetString(op.Args, "name") is string n) t["name"] = n.Trim();
+            AddNew(c, "assembly " + (WriteKit.S(t, "name") ?? "(automatic name)") + " of " + ids.Count + " element(s)", t);
+        }
+
+        private static void PartsCreateOp(BuildContext ctx, OpSpec op, IList<long> ids, Collector c)
+        {
+            var ok = ids.Where(i => PartUtils.AreElementsValidForCreateParts(ctx.Doc, new List<ElementId> { Ids.ToId(i) })).ToList();
+            foreach (var bad in ids.Except(ok)) c.Skip("cannot be divided into parts", bad);
+            if (ok.Count > 0) AddNew(c, "parts of " + ok.Count + " element(s)", new Dictionary<string, object> { ["ids"] = ok.Select(x => (object)x).ToList() });
+        }
+
+        private static void CurtainGridAddOp(BuildContext ctx, OpSpec op, IList<long> ids, Collector c)
+        {
+            var u = Arg.GetString(op.Args, "direction").Trim().ToLowerInvariant() == "u";
+            var offs = ((List<object>)op.Args["offsets"]).Select(x => { Lengths.TryFeet(x, out var f, out _); return (object)f; }).ToList();
+            foreach (var id in ids.Distinct())
+            {
+                if (!(ctx.Doc.GetElement(Ids.ToId(id)) is Wall w) || w.CurtainGrid == null) { c.Skip("is not a curtain wall", id); continue; }
+                AddNew(c, offs.Count + " " + (u ? "horizontal" : "vertical") + " grid line(s) on curtain wall " + id, new Dictionary<string, object> { ["wall"] = id, ["u"] = u, ["offs"] = offs });
+            }
+        }
+
+        private static void WallSweepCreateOp(BuildContext ctx, OpSpec op, IList<long> ids, Collector c)
+        {
+            var reveal = (Arg.GetString(op.Args, "kind") ?? "sweep").Trim().ToLowerInvariant() == "reveal";
+            var st = ctx.Model.FindType(Arg.GetString(op.Args, "type"), op.Kind, x => x.Category != null && Ids.ToLong(x.Category.Id) == (long)(reveal ? BuiltInCategory.OST_Reveals : BuiltInCategory.OST_Cornices), reveal ? "reveal types" : "wall sweep types");
+            foreach (var id in ids.Distinct())
+            {
+                if (!(ctx.Doc.GetElement(Ids.ToId(id)) is Wall)) { c.Skip("is not a wall", id); continue; }
+                AddNew(c, (reveal ? "reveal " : "sweep ") + st.Name + " on wall " + id, new Dictionary<string, object>
+                {
+                    ["wall"] = id, ["stype"] = Ids.ToLong(st.Id), ["reveal"] = reveal, ["vertical"] = Arg.GetBool(op.Args, "vertical") == true, ["offset"] = OpCatalog.Length(op.Args, "offset", op.Kind) ?? 0.0,
+                });
+            }
+        }
+
+        private static void FloorFromRoomOp(BuildContext ctx, OpSpec op, IList<long> ids, Collector c)
+        {
+            var ft = ctx.Model.FindType(Arg.GetString(op.Args, "type"), op.Kind, x => x is FloorType, "floor types");
+            foreach (var id in ids.Distinct())
+            {
+                if (!(ctx.Doc.GetElement(Ids.ToId(id)) is Room r) || r.Area <= 0) { c.Skip("is not a placed, bounded room", id); continue; }
+                AddNew(c, "floor " + ft.Name + " in room " + r.Number + " " + r.Name, new Dictionary<string, object>
+                {
+                    ["room"] = id, ["stype"] = Ids.ToLong(ft.Id), ["level"] = Ids.ToLong(r.LevelId), ["offset"] = OpCatalog.Length(op.Args, "offset", op.Kind) ?? 0.0,
+                });
+            }
+        }
+
+        private static void ToposolidCreateOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+#if REVIT2024_OR_GREATER
+            var lvl = ctx.Model.FindLevel(Arg.GetString(op.Args, "level"), op.Kind);
+            var tn = Arg.GetString(op.Args, "type");
+            var tt = tn != null ? ctx.Model.FindType(tn, op.Kind, x => x is ToposolidType, "toposolid types").Id
+                : ctx.Model.Types.FirstOrDefault(x => x is ToposolidType)?.Id ?? throw new QueryException("toposolid_create: the model has no toposolid type");
+            var pts = OpCatalog.Points(op.Args["points"], op.Kind + " points", 3, 10000, true);
+            AddNew(c, "toposolid of " + pts.Count + " points on " + lvl.Name, new Dictionary<string, object> { ["ttype"] = Ids.ToLong(tt), ["level"] = Ids.ToLong(lvl.Id), ["pts"] = Pts(pts) });
+#else
+            throw new QueryException("toposolid_create: needs Revit 2024 or later");
+#endif
+        }
+
+        private static void TextReplaceOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var find = Arg.GetString(op.Args, "find");
+            var repl = Arg.GetString(op.Args, "replace") ?? "";
+            var cmp = Arg.GetBool(op.Args, "case") == true ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            var views = Arg.GetStringList(op.Args, "views").Select(v => ctx.Model.FindView(v, op.Kind).Id).ToList();
+            IEnumerable<Element> notes = views.Count == 0 ? new FilteredElementCollector(ctx.Doc).OfClass(typeof(TextNote))
+                : views.SelectMany(v => new FilteredElementCollector(ctx.Doc, v).OfClass(typeof(TextNote)).ToElements());
+            foreach (TextNote n in notes.Cast<TextNote>().GroupBy(x => x.Id).Select(g => g.First()))
+            {
+                var before = n.Text;
+                var after = ProjectOps.ReplaceAll(before, find, repl, cmp);
+                if (after == before) continue;
+                c.Add(new PlanEntry { Id = Ids.ToLong(n.Id), Key = "text", Before = before, After = after, Target = after });
+            }
+            if (c.Added == 0) c.Note("text_replace: no text note contains '" + find + "'");
+        }
+
+        private static void SheetLayoutOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var sheet = ctx.Model.FindSheet(op.Args["sheet"], op.Kind);
+            var tb = new FilteredElementCollector(ctx.Doc, sheet.Id).OfCategory(BuiltInCategory.OST_TitleBlocks).FirstElement()?.get_BoundingBox(sheet)
+                     ?? throw new QueryException("sheet_layout: the sheet has no titleblock to lay out inside");
+            var views = Arg.GetStringList(op.Args, "views").Select(v => ctx.Model.FindView(v, op.Kind, allowSheet: false)).ToList();
+            var sizes = views.Select(v => { var o = v.Outline; return new[] { o.Max.U - o.Min.U, o.Max.V - o.Min.V }; }).ToList();
+            var gap = (OpCatalog.Number(op.Args, "gap", op.Kind) ?? 0.5) / 12.0;
+            var centers = ProjectOps.Pack(sizes, tb.Min.X, tb.Min.Y, tb.Max.X, tb.Max.Y, gap);
+            for (var i = 0; i < views.Count; i++)
+            {
+                if (centers[i] == null) throw new QueryException("sheet_layout: " + views[i].Name + " does not fit on " + sheet.SheetNumber + " after the previous views");
+                var sub = new OpSpec { Kind = "sheet_place", Index = op.Index };
+                sub.Args["sheet"] = Ids.ToLong(sheet.Id);
+                sub.Args["view"] = Ids.ToLong(views[i].Id);
+                sub.Args["point"] = new List<object> { centers[i][0], centers[i][1] };
+                if (op.Args.ContainsKey("viewport_type")) sub.Args["viewport_type"] = op.Args["viewport_type"];
+                SheetPlace(ctx, sub, c);
+            }
+        }
+
+        private static void UnitsSetOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var (spec, unit) = ProjectOps.UnitKey(Arg.GetString(op.Args, "spec"), Arg.GetString(op.Args, "unit"));
+            var t = new Dictionary<string, object> { ["spec"] = spec, ["unit"] = unit };
+            if (OpCatalog.Number(op.Args, "accuracy", op.Kind) is double a) t["accuracy"] = a;
+            AddNew(c, "project units: " + spec + " in " + unit + (t.ContainsKey("accuracy") ? " (accuracy " + t["accuracy"] + ")" : ""), t);
+        }
+
+        private static void LineStyleCreateOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var name = Arg.GetString(op.Args, "name").Trim();
+            var lines = ctx.Doc.Settings.Categories.get_Item(BuiltInCategory.OST_Lines);
+            NamedNew(ctx, op, c, "linestyle", lines.SubCategories.Contains(name), WithColor(op, new Dictionary<string, object> { ["name"] = name }), "line style " + name);
+        }
+
+        private static void MepRouteOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var ends = new[] { "from", "to" }.Select(k =>
+            {
+                var (id, idx) = ProjectOps.Terminal(op.Args, k, op.Kind);
+                var cn = FindConnector(ctx.Doc, id, idx) ?? throw new QueryException("mep_route: " + id + " has no connector " + idx);
+                if (cn.IsConnected) throw new QueryException("mep_route: connector " + idx + " of " + id + " is already connected");
+                return (id, idx, cn);
+            }).ToList();
+            var dom = ends[0].cn.Domain;
+            if (dom != Domain.DomainPiping && dom != Domain.DomainHvac) throw new QueryException("mep_route: only piping and duct connectors (" + dom + ")");
+            if (ends[1].cn.Domain != dom) throw new QueryException("mep_route: from and to are different domains");
+            var duct = dom == Domain.DomainHvac;
+            var owner = ctx.Doc.GetElement(Ids.ToId(ends[0].id));
+            ElementId ct;
+            if (Arg.GetString(op.Args, "type") is string tn) ct = ctx.Model.FindType(tn, op.Kind, x => duct ? x is Autodesk.Revit.DB.Mechanical.DuctType : x is Autodesk.Revit.DB.Plumbing.PipeType, duct ? "duct types" : "pipe types").Id;
+            else ct = (owner as MEPCurve)?.GetTypeId() ?? ctx.Model.Types.FirstOrDefault(x => duct ? x is Autodesk.Revit.DB.Mechanical.DuctType : x is Autodesk.Revit.DB.Plumbing.PipeType)?.Id
+                 ?? throw new QueryException("mep_route: no " + (duct ? "duct" : "pipe") + " type in the model");
+            var sys = ends[0].cn.MEPSystem?.GetTypeId() ?? ends[1].cn.MEPSystem?.GetTypeId();
+            if (sys == null || sys == ElementId.InvalidElementId)
+                sys = ctx.Model.Types.FirstOrDefault(x => duct ? x is Autodesk.Revit.DB.Mechanical.MechanicalSystemType : x is Autodesk.Revit.DB.Plumbing.PipingSystemType)?.Id ?? throw new QueryException("mep_route: no system type");
+            var lvl = Arg.GetString(op.Args, "level") is string ln ? ctx.Model.FindLevel(ln, op.Kind) : WriteKit.LevelOf(ctx.Doc, owner) ?? ctx.Model.Levels.First();
+            var path = ProjectOps.OrthogonalPath(Arr(ends[0].cn.Origin), Arr(ends[1].cn.Origin));
+            AddNew(c, (duct ? "duct" : "pipe") + " run " + ends[0].id + " → " + ends[1].id + " (" + (path.Count - 1) + " segments)", new Dictionary<string, object>
+            {
+                ["duct"] = duct, ["ctype"] = Ids.ToLong(ct), ["sys"] = Ids.ToLong(sys), ["level"] = Ids.ToLong(lvl.Id), ["pts"] = Pts(path),
+                ["a"] = ends[0].id, ["ac"] = (long)ends[0].idx, ["b"] = ends[1].id, ["bc"] = (long)ends[1].idx,
+            });
+        }
+
+        private static double[] Arr(XYZ p) => new[] { p.X, p.Y, p.Z };
+
+        private static void PlaceGridOp(BuildContext ctx, OpSpec op, IList<long> ids, Collector c)
+        {
+            var spacing = OpCatalog.Length(op.Args, "spacing", op.Kind).Value;
+            var margin = OpCatalog.Length(op.Args, "margin", op.Kind) ?? spacing / 2;
+            foreach (var id in ids.Distinct())
+            {
+                if (!(ctx.Doc.GetElement(Ids.ToId(id)) is Room r) || r.Area <= 0) { c.Skip("is not a placed, bounded room", id); continue; }
+                var loop = r.GetBoundarySegments(new SpatialElementBoundaryOptions()).FirstOrDefault();
+                if (loop == null) { c.Skip("has no boundary", id); continue; }
+                var poly = loop.Select(sg => Arr(sg.GetCurve().GetEndPoint(0))).ToList();
+                var pts = ProjectOps.GridInside(poly, spacing, margin);
+                if (pts.Count == 0) { c.Skip("is too small for that spacing and margin", id); continue; }
+                var sub = new OpSpec { Kind = "place", Index = op.Index };
+                foreach (var k in new[] { "type", "elev", "ws" }) if (op.Args.ContainsKey(k)) sub.Args[k] = op.Args[k];
+                sub.Args["level"] = Ids.ToLong(r.LevelId).ToString(CultureInfo.InvariantCulture);
+                sub.Args["points"] = pts.Select(p => (object)new List<object> { p[0], p[1] }).ToList();
+                Place(ctx, sub, c);
+            }
+        }
+
+        private static void RebarCreateOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var host = ctx.Doc.GetElement(Ids.ToId(Arg.GetLong(op.Args, "host").Value)) ?? throw new QueryException("rebar_create: host does not exist");
+            if (!RebarHostData.IsValidHost(host)) throw new QueryException("rebar_create: " + Ids.ToLong(host.Id) + " cannot host rebar");
+            var bt = ctx.Model.FindType(Arg.GetString(op.Args, "bar_type"), op.Kind, x => x is RebarBarType, "rebar bar types");
+            AddNew(c, "rebar " + bt.Name + " in " + Ids.ToLong(host.Id), new Dictionary<string, object>
+            {
+                ["host"] = Ids.ToLong(host.Id), ["btype"] = Ids.ToLong(bt.Id), ["pts"] = Pts(OpCatalog.Points(op.Args["points"], op.Kind + " points", 2, 100, true)),
+                ["normal"] = WriteKit.List(OpCatalog.Point(op.Args["normal"], op.Kind + " normal", true)),
+            });
+        }
+
+        private static void SteelConnectionOp(BuildContext ctx, OpSpec op, IList<long> ids, Collector c)
+        {
+            var ct = ctx.Model.FindType(Arg.GetString(op.Args, "type"), op.Kind, x => x is StructuralConnectionHandlerType, "structural connection types");
+            if (ids.Distinct().Count() < 2) throw new QueryException("steel_connection: give at least two elements");
+            AddNew(c, "connection " + ct.Name + " joining " + string.Join(", ", ids.Distinct()), new Dictionary<string, object> { ["ctype"] = Ids.ToLong(ct.Id), ["ids"] = ids.Distinct().Select(x => (object)x).ToList() });
         }
     }
 }

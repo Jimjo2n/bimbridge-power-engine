@@ -13,7 +13,9 @@ namespace Bimbridge.Tests
     public class ProjectOpsTests
     {
         private static readonly string[] Kinds = { "workset_create", "view_template_create", "view_filter_create", "revision_create", "purge", "color_by_param", "shared_param_bind", "sheet_duplicate", "viewport_align",
-            "structural_create", "railing_create", "roof_create", "cable_tray_create", "mep_connect", "copy_from_doc" };
+            "structural_create", "railing_create", "roof_create", "cable_tray_create", "mep_connect", "copy_from_doc",
+            "material_create", "type_duplicate", "assembly_create", "parts_create", "curtain_grid_add", "wall_sweep_create", "floor_from_room", "toposolid_create",
+            "text_replace", "sheet_layout", "units_set", "line_style_create", "mep_route", "place_grid", "rebar_create", "steel_connection" };
 
         private static List<OpSpec> Plan(string opsJson) => OpSpec.ParseAll(Json.ParseObject("{\"ops\":[" + opsJson + "]}"));
 
@@ -97,6 +99,48 @@ namespace Bimbridge.Tests
             Assert.Equal(1L, r["removed"]);
             Assert.Equal(1L, r["changed"]);
             Assert.Equal(1L, ((Dictionary<string, object>)r["removed_by_category"])["Doors"]);
+        }
+
+        [Fact]
+        public void Block2_BadArguments_AreRejected()
+        {
+            Rejected("{\"op\":\"units_set\",\"spec\":\"length\",\"unit\":\"square_feet\"}", "unit for length");
+            Rejected("{\"op\":\"curtain_grid_add\",\"ids\":[1],\"direction\":\"w\",\"offsets\":[1]}", "direction");
+            Rejected("{\"op\":\"curtain_grid_add\",\"ids\":[1],\"direction\":\"u\",\"offsets\":[-1]}", "positive");
+            Rejected("{\"op\":\"place_grid\",\"ids\":[1],\"type\":\"T\",\"spacing\":\"1 in\"}", "spacing");
+            Rejected("{\"op\":\"mep_route\",\"from\":{\"id\":1,\"connector\":0},\"to\":{\"id\":1,\"connector\":1}}", "same element");
+            Rejected("{\"op\":\"rebar_create\",\"host\":1,\"bar_type\":\"#5\",\"points\":[[0,0,0],[1,0,0]],\"normal\":[0,0,0]}", "normal");
+            Rejected("{\"op\":\"line_style_create\",\"name\":\"X\",\"weight\":20}", "weight");
+            Rejected("{\"op\":\"text_replace\",\"find\":\"\",\"replace\":\"y\"}", "missing");
+        }
+
+        [Fact]
+        public void Geometry_Helpers()
+        {
+            // 10 x 10 room, spacing 4, margin 1 → x,y in {1,5,9} = 9 points, all at least 1 ft from the walls.
+            var sq = new List<double[]> { new double[] { 0, 0 }, new double[] { 10, 0 }, new double[] { 10, 10 }, new double[] { 0, 10 } };
+            Assert.Equal(9, ProjectOps.GridInside(sq, 4, 1).Count);
+            // L-shaped room: no point in the missing quadrant.
+            var l = new List<double[]> { new double[] { 0, 0 }, new double[] { 10, 0 }, new double[] { 10, 5 }, new double[] { 5, 5 }, new double[] { 5, 10 }, new double[] { 0, 10 } };
+            Assert.DoesNotContain(ProjectOps.GridInside(l, 2, 1), p => p[0] > 5 && p[1] > 5);
+            var path = ProjectOps.OrthogonalPath(new double[] { 0, 0, 9 }, new double[] { 10, 0, 12 });
+            Assert.Equal(3, path.Count);   // the zero-length Y leg is dropped
+            var centers = ProjectOps.Pack(new List<double[]> { new double[] { 1, 1 }, new double[] { 1, 1 }, new double[] { 5, 5 } }, 0, 0, 3, 3, 0.1);
+            Assert.NotNull(centers[0]);
+            Assert.NotNull(centers[1]);
+            Assert.Null(centers[2]);
+            Assert.Equal("a-X-b-X", ProjectOps.ReplaceAll("a-x-b-x", "x", "X", StringComparison.Ordinal));
+            Assert.Equal("XX", ProjectOps.ReplaceAll("xX", "x", "X", StringComparison.OrdinalIgnoreCase));
+        }
+
+        [Fact]
+        public void ClashFix_ProposesShortestSeparatingMove()
+        {
+            var r = ClashFix.Propose(new double[] { 0, 0, 9, 10, 1, 10 }, new double[] { 4, -5, 9.5, 5, 5, 20 }, 0.1, 7);
+            Assert.True((bool)r["clash"]);
+            Assert.Equal("z", r["axis"]);
+            Assert.Equal(-0.6, (double)r["move_ft"], 6);
+            Assert.False((bool)ClashFix.Propose(new double[] { 0, 0, 0, 1, 1, 1 }, new double[] { 2, 2, 2, 3, 3, 3 }, 0, 1)["clash"]);
         }
     }
 }

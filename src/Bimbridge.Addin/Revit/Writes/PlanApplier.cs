@@ -91,6 +91,7 @@ namespace Bimbridge.Addin.Revit.Writes
                 }
                 case "section_box": return v is View3D v3 ? PlanBuilder.SectionBoxCanon(v3) : WriteKit.Missing;
                 case "vp_center": return e is Viewport vpc ? WriteKit.Xyz(vpc.GetBoxCenter()) : WriteKit.Missing;
+                case "text": return e is TextNote tnote ? tnote.Text : WriteKit.Missing;
             }
             if (entry.Key.StartsWith("oculto@", StringComparison.Ordinal))
             {
@@ -764,6 +765,9 @@ namespace Bimbridge.Addin.Revit.Writes
             var v = e as View;
             switch (entry.Key)
             {
+                case "text":
+                    ((TextNote)e).Text = Convert.ToString(target, CultureInfo.InvariantCulture);
+                    break;
                 case "vp_center":
                     ((Viewport)e).SetBoxCenter(WriteKit.P(new Dictionary<string, object> { ["p"] = target }, "p"));
                     break;

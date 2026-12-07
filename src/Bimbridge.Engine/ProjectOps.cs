@@ -28,7 +28,7 @@ namespace Bimbridge.Engine
         {
             var o = s.Args;
             var kind = s.Kind;
-            var usesIds = kind == "sheet_duplicate" || kind == "viewport_align" || kind == "copy_from_doc";
+            var usesIds = OpCatalog.ByKind[kind].NeedsIds;
             if (!usesIds && (s.Ids.Count > 0 || s.Set != null)) throw new QueryException(kind + ": does not take ids");
             switch (kind)
             {
@@ -129,7 +129,83 @@ namespace Bimbridge.Engine
                 }
                 case "mep_connect":
                     foreach (var key in new[] { "a", "b" }) Terminal(o, key, kind);
+                    if (o.ContainsKey("c")) Terminal(o, "c", kind);
                     break;
+                case "mep_route":
+                    if (Terminal(o, "from", kind).Id == Terminal(o, "to", kind).Id) throw new QueryException(kind + ": from and to are the same element");
+                    break;
+                case "material_create":
+                case "line_style_create":
+                case "type_duplicate":
+                {
+                    Name(o, "name", kind, true);
+                    var color = Arg.GetString(o, "color");
+                    if (color != null && !IsColor(color)) throw new QueryException(kind + " color: #RRGGBB");
+                    var tr = OpCatalog.Number(o, "transparency", kind);
+                    if (tr.HasValue && (tr < 0 || tr > 100)) throw new QueryException(kind + " transparency: 0 to 100");
+                    var w = OpCatalog.Number(o, "weight", kind);
+                    if (w.HasValue && (w < 1 || w > 16)) throw new QueryException(kind + " weight: 1 to 16");
+                    break;
+                }
+                case "assembly_create":
+                    Name(o, "name", kind, false);
+                    break;
+                case "curtain_grid_add":
+                {
+                    var dir = (Arg.GetString(o, "direction") ?? "").Trim().ToLowerInvariant();
+                    if (dir != "u" && dir != "v") throw new QueryException(kind + " direction: u (horizontal) or v (vertical)");
+                    if (!(o["offsets"] is List<object> offs) || offs.Count == 0 || offs.Count > 200) throw new QueryException(kind + " offsets: list of 1 to 200 distances");
+                    foreach (var x in offs)
+                        if (!Lengths.TryFeet(x, out var f, out var err) || f <= 0) throw new QueryException(kind + " offsets: positive lengths (" + err + ")");
+                    break;
+                }
+                case "wall_sweep_create":
+                {
+                    var k = (Arg.GetString(o, "kind") ?? "sweep").Trim().ToLowerInvariant();
+                    if (k != "sweep" && k != "reveal") throw new QueryException(kind + " kind: sweep or reveal");
+                    OpCatalog.Length(o, "offset", kind);
+                    break;
+                }
+                case "floor_from_room":
+                    OpCatalog.Length(o, "offset", kind);
+                    break;
+                case "toposolid_create":
+                {
+                    var tp = OpCatalog.Points(o["points"], kind + " points", 3, 10000, true);
+                    if (tp.Any(p => p.Length != 3)) throw new QueryException(kind + ": points need [x,y,z]");
+                    break;
+                }
+                case "text_replace":
+                    if ((Arg.GetString(o, "find") ?? "").Length == 0) throw new QueryException(kind + ": find cannot be empty");
+                    break;
+                case "sheet_layout":
+                {
+                    if (Arg.GetStringList(o, "views").Count == 0) throw new QueryException(kind + ": views needs at least one view");
+                    var gap = OpCatalog.Number(o, "gap", kind);
+                    if (gap.HasValue && (gap < 0 || gap > 12)) throw new QueryException(kind + " gap: 0 to 12 paper inches");
+                    break;
+                }
+                case "units_set":
+                    UnitKey(Arg.GetString(o, "spec"), Arg.GetString(o, "unit"));
+                    if (OpCatalog.Number(o, "accuracy", kind) is double acc && !(acc > 0)) throw new QueryException(kind + " accuracy: greater than 0");
+                    break;
+                case "place_grid":
+                {
+                    var sp = OpCatalog.Length(o, "spacing", kind);
+                    if (!(sp >= 0.5 && sp <= 200)) throw new QueryException(kind + " spacing: between 6 in and 200 ft");
+                    var m = OpCatalog.Length(o, "margin", kind);
+                    if (m.HasValue && m < 0) throw new QueryException(kind + " margin: 0 or more");
+                    break;
+                }
+                case "rebar_create":
+                {
+                    var rp = OpCatalog.Points(o["points"], kind + " points", 2, 100, true);
+                    if (rp.Any(p => p.Length != 3)) throw new QueryException(kind + ": points need [x,y,z]");
+                    var n = OpCatalog.Point(o["normal"], kind + " normal", true);
+                    if (n.Length != 3 || Math.Sqrt(n.Sum(x => x * x)) < 1e-9) throw new QueryException(kind + " normal: non-zero [x,y,z]");
+                    if (!(Arg.GetLong(o, "host") is long h) || h <= 0) throw new QueryException(kind + " host: id of the concrete host");
+                    break;
+                }
             }
         }
 
@@ -178,6 +254,92 @@ namespace Bimbridge.Engine
                 var n = baseNo + "-" + i;
                 if (!taken.Contains(n)) return n;
             }
+        }
+
+        /// <summary>(spec, unit) of units_set, validated; the add-in maps them to SpecTypeId / UnitTypeId.</summary>
+        public static readonly Dictionary<string, string[]> Units = new Dictionary<string, string[]>
+        {
+            ["length"] = new[] { "feet_inches", "feet", "inches", "millimeters", "centimeters", "meters" },
+            ["area"] = new[] { "square_feet", "square_meters" },
+            ["volume"] = new[] { "cubic_feet", "cubic_meters" },
+            ["angle"] = new[] { "degrees" },
+        };
+
+        public static (string Spec, string Unit) UnitKey(string spec, string unit)
+        {
+            spec = (spec ?? "").Trim().ToLowerInvariant();
+            unit = (unit ?? "").Trim().ToLowerInvariant();
+            if (!Units.TryGetValue(spec, out var ok)) throw new QueryException("units_set spec: " + string.Join("|", Units.Keys));
+            if (!ok.Contains(unit)) throw new QueryException("units_set unit for " + spec + ": " + string.Join("|", ok));
+            return (spec, unit);
+        }
+
+        /// <summary>Grid points strictly inside a polygon, at least margin away from its edges (place_grid).</summary>
+        public static List<double[]> GridInside(IList<double[]> poly, double spacing, double margin)
+        {
+            var r = new List<double[]>();
+            if (poly.Count < 3) return r;
+            double x0 = poly.Min(p => p[0]), x1 = poly.Max(p => p[0]), y0 = poly.Min(p => p[1]), y1 = poly.Max(p => p[1]);
+            for (var x = x0 + margin; x <= x1 - margin + 1e-9; x += spacing)
+                for (var y = y0 + margin; y <= y1 - margin + 1e-9; y += spacing)
+                    if (Inside(poly, x, y) && EdgeDistance(poly, x, y) >= margin - 1e-9) r.Add(new[] { x, y });
+            return r;
+        }
+
+        private static bool Inside(IList<double[]> poly, double x, double y)
+        {
+            var inside = false;
+            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+                if ((poly[i][1] > y) != (poly[j][1] > y) && x < (poly[j][0] - poly[i][0]) * (y - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0])
+                    inside = !inside;
+            return inside;
+        }
+
+        private static double EdgeDistance(IList<double[]> poly, double x, double y)
+        {
+            var best = double.MaxValue;
+            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+            {
+                double ax = poly[j][0], ay = poly[j][1], dx = poly[i][0] - ax, dy = poly[i][1] - ay;
+                var len2 = dx * dx + dy * dy;
+                var t = len2 == 0 ? 0 : Math.Max(0, Math.Min(1, ((x - ax) * dx + (y - ay) * dy) / len2));
+                best = Math.Min(best, Math.Sqrt(Math.Pow(x - ax - t * dx, 2) + Math.Pow(y - ay - t * dy, 2)));
+            }
+            return best;
+        }
+
+        public static string ReplaceAll(string text, string find, string repl, StringComparison cmp)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(find)) return text;
+            var sb = new System.Text.StringBuilder();
+            int i = 0, j;
+            while ((j = text.IndexOf(find, i, cmp)) >= 0) { sb.Append(text, i, j - i).Append(repl); i = j + find.Length; }
+            return sb.Append(text, i, text.Length - i).ToString();
+        }
+
+        /// <summary>Orthogonal route a → b: along X, then Y, then Z; repeated points dropped.</summary>
+        public static List<double[]> OrthogonalPath(double[] a, double[] b)
+        {
+            var pts = new List<double[]> { a, new[] { b[0], a[1], a[2] }, new[] { b[0], b[1], a[2] }, b };
+            var r = new List<double[]>();
+            foreach (var p in pts) if (r.Count == 0 || Distance(r[r.Count - 1], p) > Draw2D.ShortCurve) r.Add(p);
+            return r;
+        }
+
+        /// <summary>Row packing of rectangles (w,h) inside a box, top-left first; null where one does not fit. Returns centers.</summary>
+        public static List<double[]> Pack(IList<double[]> sizes, double x0, double y0, double x1, double y1, double gap)
+        {
+            var r = new List<double[]>();
+            double x = x0 + gap, top = y1 - gap, rowH = 0;
+            foreach (var s in sizes)
+            {
+                if (x + s[0] > x1 - gap && x > x0 + gap) { x = x0 + gap; top -= rowH + gap; rowH = 0; }
+                if (x + s[0] > x1 - gap || top - s[1] < y0 + gap) { r.Add(null); continue; }
+                r.Add(new[] { x + s[0] / 2, top - s[1] / 2 });
+                x += s[0] + gap;
+                rowH = Math.Max(rowH, s[1]);
+            }
+            return r;
         }
 
         public static bool IsColor(string c)

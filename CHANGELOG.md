@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased: 1.0 coverage (pyRevit and Horizun parity)
+## 1.0.0: coverage (pyRevit and Horizun parity)
 
-Compiled for Revit 2022–2027 and validated offline; nothing new has run inside Revit (1.0 ships without a native campaign).
+Compiled for Revit 2022–2027 and validated offline; nothing new has run inside Revit (1.0 ships without a native campaign, by the owner's decision).
 
-- **Typed plan operations (18 new, 64 in total):** `workset_create`, `view_template_create`, `view_filter_create` (rule + optional color/hide on views or templates), `revision_create`, `purge` (Revit 2024+), `color_by_param`, `shared_param_bind`, `sheet_duplicate` (2023+), `viewport_align`, `structural_create` (beam, brace, column, footing), `railing_create`, `roof_create`, `cable_tray_create`, `mep_connect` (elbow or direct connection), `copy_from_doc`. Each creation is re-read after commit like the 0.9.1 modeling operations.
+- **Block 2 typed operations (80 in total):** `material_create`, `type_duplicate`, `assembly_create`, `parts_create`, `curtain_grid_add`, `wall_sweep_create`, `floor_from_room`, `toposolid_create` (2024+), `text_replace`, `sheet_layout`, `units_set`, `line_style_create`, `mep_route` (orthogonal pipe/duct run with elbows), `place_grid` (sprinklers and fixtures on a grid inside rooms), `rebar_create`, `steel_connection`; `mep_connect` adds tees.
+- **More document verbs:** `open_ifc` (IFC → BIM with Revit's importer, then `copy_from_doc`), `link_pointcloud`, `family_create` (RFA from a template with extrusions, optional load).
+- **More read checks:** `similar` (select similar), `clash_resolve` (shortest separating move as a ready plan op).
+- Not in 1.0: Excel and Power BI (deferred by the owner), wall split (no public API), phase creation (no public API; assign phases with `set_param`), ACC/cloud publishing (publishing stays denied by the permission model).
+- **Typed plan operations (block 1):** `workset_create`, `view_template_create`, `view_filter_create` (rule + optional color/hide on views or templates), `revision_create`, `purge` (Revit 2024+), `color_by_param`, `shared_param_bind`, `sheet_duplicate` (2023+), `viewport_align`, `structural_create` (beam, brace, column, footing), `railing_create`, `roof_create`, `cable_tray_create`, `mep_connect` (elbow or direct connection), `copy_from_doc`. Each creation is re-read after commit like the 0.9.1 modeling operations.
 - **Document verbs:** `dwg`, `nwc`, `fbx`, `image` exports verified on disk; collaboration `enable_worksharing`, `relinquish`, `reload_latest`, `link_reload`, `link_unload`.
 - **Read checks:** `ownership` (checkout status, owner, last changed by), `lighting_calc` (lumen-method lux per room with optional target), `quantities`, `model_diff` (against another open document), `cad_lines` (DWG lines per layer for CAD → BIM).
 - Coverage catalog: 17 F-entries moved from dynamic C# or missing to typed, plus new entries for the lighting study, sheet duplicate, viewport align and copy between documents.
