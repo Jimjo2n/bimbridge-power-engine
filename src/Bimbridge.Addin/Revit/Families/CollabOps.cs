@@ -77,5 +77,18 @@ namespace Bimbridge.Addin.Revit.Families
         private static List<object> UserWorksets(Document doc) =>
             new FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset)
                 .Select(w => (object)new Dictionary<string, object> { ["name"] = w.Name, ["owner"] = w.Owner ?? "", ["editable"] = w.IsEditable, ["open"] = w.IsOpen }).ToList();
+
+        /// <summary>Reload or unload a Revit link type by name (Revit only allows it outside a transaction).</summary>
+        public static Dictionary<string, object> Link(Document doc, IDictionary<string, object> a, string verb)
+        {
+            var name = Arg.GetString(a, "link") ?? throw new OpFail(Status.Invalid, verb + ": link=<link name>");
+            var lt = new FilteredElementCollector(doc).OfClass(typeof(RevitLinkType)).Cast<RevitLinkType>()
+                         .FirstOrDefault(x => x.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
+                     ?? throw new OpFail(Status.Invalid, verb + ": no Revit link matches '" + name + "'");
+            if (verb == "link_reload") lt.Reload(); else lt.Unload(null);
+            var loaded = RevitLinkType.IsLoaded(doc, lt.Id);
+            if (loaded != (verb == "link_reload")) throw new OpFail(Status.Error, "Revit reports the link as " + (loaded ? "loaded" : "unloaded"));
+            return new Dictionary<string, object> { ["doc"] = DocRegistry.Instance.IdOf(doc), ["action"] = verb, ["link"] = lt.Name, ["loaded"] = loaded };
+        }
     }
 }

@@ -12,7 +12,8 @@ namespace Bimbridge.Tests
     /// <summary>1.0: offline validation of the project-management operations and the lighting study math.</summary>
     public class ProjectOpsTests
     {
-        private static readonly string[] Kinds = { "workset_create", "view_template_create", "view_filter_create", "revision_create", "purge", "color_by_param", "shared_param_bind", "sheet_duplicate", "viewport_align" };
+        private static readonly string[] Kinds = { "workset_create", "view_template_create", "view_filter_create", "revision_create", "purge", "color_by_param", "shared_param_bind", "sheet_duplicate", "viewport_align",
+            "structural_create", "railing_create", "roof_create", "cable_tray_create", "mep_connect", "copy_from_doc" };
 
         private static List<OpSpec> Plan(string opsJson) => OpSpec.ParseAll(Json.ParseObject("{\"ops\":[" + opsJson + "]}"));
 
@@ -40,6 +41,13 @@ namespace Bimbridge.Tests
             Rejected("{\"op\":\"color_by_param\",\"view\":\"V\",\"cats\":[\"Doors\"],\"param\":\"Mark\",\"palette\":[\"#000000\"]}", "at least 2");
             Rejected("{\"op\":\"shared_param_bind\",\"name\":\"P\",\"data_type\":\"money\",\"cats\":[\"Doors\"]}", "data_type");
             Rejected("{\"op\":\"sheet_duplicate\",\"ids\":[1],\"views\":\"all\"}", "views");
+            Rejected("{\"op\":\"structural_create\",\"kind\":\"slab\",\"type\":\"T\",\"level\":\"L1\",\"points\":[[0,0]]}", "kind");
+            Rejected("{\"op\":\"structural_create\",\"kind\":\"beam\",\"type\":\"T\",\"level\":\"L1\",\"points\":[[0,0,9],[0,0,9]]}", "coincide");
+            Rejected("{\"op\":\"structural_create\",\"kind\":\"beam\",\"type\":\"T\",\"level\":\"L1\",\"points\":[[0,0,9],[9,0,9]],\"top_level\":\"L2\"}", "only for columns");
+            Rejected("{\"op\":\"roof_create\",\"points\":[[0,0],[1,0],[1,1]],\"level\":\"R\",\"slope\":-1}", "slope");
+            Rejected("{\"op\":\"cable_tray_create\",\"start\":[0,0],\"end\":[1,0,0],\"level\":\"L1\"}", "[x,y,z]");
+            Rejected("{\"op\":\"mep_connect\",\"a\":{\"id\":1},\"b\":{\"id\":2,\"connector\":0}}", "{id, connector}");
+            Rejected("{\"op\":\"copy_from_doc\",\"source\":\"d2\",\"ids\":\"$sel\"}", "no @n or $set");
             Rejected("{\"op\":\"revision_create\",\"description\":\" \"}", "missing");
         }
 
@@ -77,6 +85,18 @@ namespace Bimbridge.Tests
             Assert.Equal(1L, r["rooms_below_target"]);
             Assert.IsType<string>(((Dictionary<string, object>)((List<object>)r["rooms"])[1])["lux"]);
             Assert.Throws<ArgumentException>(() => LightingStudy.Report(rooms, flux, 1.5, 0.8, null, 0, 0));
+        }
+
+        [Fact]
+        public void ModelDiff_CountsAddedRemovedChangedByCategory()
+        {
+            var before = new Dictionary<string, (string, string)> { ["a"] = ("Walls", "W1|0,0,0"), ["b"] = ("Doors", "D1|1,0,0"), ["c"] = ("Doors", "D1|2,0,0") };
+            var after = new Dictionary<string, (string, string)> { ["a"] = ("Walls", "W2|0,0,0"), ["c"] = ("Doors", "D1|2,0,0"), ["d"] = ("Walls", "W1|5,0,0") };
+            var r = ModelDiff.Compare(before, after);
+            Assert.Equal(1L, r["added"]);
+            Assert.Equal(1L, r["removed"]);
+            Assert.Equal(1L, r["changed"]);
+            Assert.Equal(1L, ((Dictionary<string, object>)r["removed_by_category"])["Doors"]);
         }
     }
 }

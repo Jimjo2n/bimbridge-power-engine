@@ -303,6 +303,12 @@ namespace Bimbridge.Engine
                 case "shared_param_bind":
                 case "sheet_duplicate":
                 case "viewport_align":
+                case "structural_create":
+                case "railing_create":
+                case "roof_create":
+                case "cable_tray_create":
+                case "mep_connect":
+                case "copy_from_doc":
                     ProjectOps.Validate(s);
                     break;
                 case "filled_region":

@@ -4,6 +4,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Architecture;
+using Autodesk.Revit.DB.Electrical;
+using Autodesk.Revit.DB.Structure;
 using Bimbridge.Engine;
 using Bimbridge.Protocol;
 
@@ -206,6 +209,113 @@ namespace Bimbridge.Addin.Revit.Writes
         {
             var vps = sh.GetAllViewports();
             return vps.Count == 1 ? doc.GetElement(vps.First()) as Viewport : null;
+        }
+
+        private static void StructuralCreateOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var kind = Arg.GetString(op.Args, "kind").Trim().ToLowerInvariant();
+            var cat = kind == "beam" || kind == "brace" ? BuiltInCategory.OST_StructuralFraming : kind == "column" ? BuiltInCategory.OST_StructuralColumns : BuiltInCategory.OST_StructuralFoundation;
+            var sym = (FamilySymbol)ctx.Model.FindType(Arg.GetString(op.Args, "type"), op.Kind, x => x is FamilySymbol fs && fs.Category != null && Ids.ToLong(fs.Category.Id) == (long)cat, kind + " family types");
+            var lvl = ctx.Model.FindLevel(Arg.GetString(op.Args, "level"), op.Kind);
+            Level top = null;
+            if (op.Args.ContainsKey("top_level"))
+            {
+                top = ctx.Model.FindLevel(Arg.GetString(op.Args, "top_level"), op.Kind + " top_level");
+                if (top.Elevation <= lvl.Elevation) throw new QueryException("structural_create: top_level must be above " + lvl.Name);
+            }
+            var pts = OpCatalog.Points(op.Args["points"], op.Kind + " points", 1, ModelOps.MaxLoopVertices, true);
+            var linear = kind == "beam" || kind == "brace";
+            foreach (var p in linear ? new List<List<double[]>> { pts } : pts.Select(x => new List<double[]> { x }).ToList())
+            {
+                var t = new Dictionary<string, object> { ["kind"] = kind, ["sym"] = Ids.ToLong(sym.Id), ["level"] = Ids.ToLong(lvl.Id), ["pts"] = Pts(p.Select(x => x.Length == 3 ? x : new[] { x[0], x[1], lvl.Elevation })) };
+                if (top != null) t["top_level"] = Ids.ToLong(top.Id);
+                AddNew(c, kind + " " + sym.FamilyName + ": " + sym.Name + " at " + string.Join(" → ", p.Select(Draw2D.From)), t);
+            }
+        }
+
+        private static void RailingCreateOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var lvl = ctx.Model.FindLevel(Arg.GetString(op.Args, "level"), op.Kind);
+            var tn = Arg.GetString(op.Args, "type");
+            var rt = tn != null ? ctx.Model.FindType(tn, op.Kind, x => x is RailingType, "railing types").Id : ctx.Doc.GetDefaultElementTypeId(ElementTypeGroup.RailingsTypeForStairs);
+            if (rt == null || rt == ElementId.InvalidElementId) throw new QueryException("railing_create: specify type (the model has no default railing type)");
+            var p = OpCatalog.Points(op.Args["points"], op.Kind + " points", 2, ModelOps.MaxWallSegments + 1, false);
+            AddNew(c, "railing " + ctx.Doc.GetElement(rt).Name + " on " + lvl.Name + " (" + (p.Count - 1) + " segments)",
+                new Dictionary<string, object> { ["rtype"] = Ids.ToLong(rt), ["level"] = Ids.ToLong(lvl.Id), ["pts"] = Pts(p) });
+        }
+
+        private static void RoofCreateOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var lvl = ctx.Model.FindLevel(Arg.GetString(op.Args, "level"), op.Kind);
+            var tn = Arg.GetString(op.Args, "type");
+            var rt = tn != null ? ctx.Model.FindType(tn, op.Kind, x => x is RoofType, "roof types").Id : DefaultType(ctx, ElementTypeGroup.RoofType, op.Kind);
+            var t = new Dictionary<string, object> { ["rtype"] = Ids.ToLong(rt), ["level"] = Ids.ToLong(lvl.Id), ["pts"] = Pts(OpCatalog.Points(op.Args["points"], op.Kind + " points", 3, ModelOps.MaxLoopVertices, false)) };
+            var slope = OpCatalog.Number(op.Args, "slope", op.Kind);
+            if (slope > 0) t["slope"] = slope.Value;
+            AddNew(c, "roof " + ctx.Doc.GetElement(rt).Name + " on " + lvl.Name + (slope > 0 ? " slope " + slope : " flat"), t);
+        }
+
+        private static void CableTrayCreateOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var lvl = ctx.Model.FindLevel(Arg.GetString(op.Args, "level"), op.Kind);
+            var tn = Arg.GetString(op.Args, "type");
+            ElementType ct;
+            if (tn != null) ct = ctx.Model.FindType(tn, op.Kind, x => x is CableTrayType, "cable tray types");
+            else
+            {
+                var pool = ctx.Model.Types.Where(x => x is CableTrayType).ToList();
+                if (pool.Count != 1) throw new QueryException("cable_tray_create: there are " + pool.Count + " cable tray types; specify type (" + string.Join(" | ", pool.Take(6).Select(x => x.FamilyName + ": " + x.Name)) + ")");
+                ct = pool[0];
+            }
+            var a = OpCatalog.Point(op.Args["start"], op.Kind + " start", true);
+            var b = OpCatalog.Point(op.Args["end"], op.Kind + " end", true);
+            var t = new Dictionary<string, object> { ["a"] = WriteKit.List(a), ["b"] = WriteKit.List(b), ["level"] = Ids.ToLong(lvl.Id), ["ctype"] = Ids.ToLong(ct.Id) };
+            foreach (var k in new[] { "width", "height" }) if (OpCatalog.Length(op.Args, k, op.Kind) is double v) t[k] = v;
+            AddNew(c, "cable tray " + ct.Name + " from " + Draw2D.From(a) + " to " + Draw2D.From(b), t);
+        }
+
+        internal static Connector FindConnector(Document doc, long id, int index)
+        {
+            var e = doc.GetElement(Ids.ToId(id));
+            var cm = (e as MEPCurve)?.ConnectorManager ?? (e as FamilyInstance)?.MEPModel?.ConnectorManager;
+            if (cm == null) return null;
+            foreach (Connector x in cm.Connectors) if (x.Id == index) return x;
+            return null;
+        }
+
+        private static void MepConnectOp(BuildContext ctx, OpSpec op, Collector c)
+        {
+            var ends = new[] { "a", "b" }.Select(k =>
+            {
+                var (id, idx) = ProjectOps.Terminal(op.Args, k, op.Kind);
+                var cn = FindConnector(ctx.Doc, id, idx) ?? throw new QueryException("mep_connect: " + id + " has no connector " + idx);
+                if (cn.IsConnected) throw new QueryException("mep_connect: connector " + idx + " of " + id + " is already connected");
+                return (id, idx, cn);
+            }).ToList();
+            if (ends[0].id == ends[1].id) throw new QueryException("mep_connect: a and b are the same element");
+            if (ends[0].cn.Domain != ends[1].cn.Domain) throw new QueryException("mep_connect: the connectors belong to different domains (" + ends[0].cn.Domain + " / " + ends[1].cn.Domain + ")");
+            var elbow = ctx.Doc.GetElement(Ids.ToId(ends[0].id)) is MEPCurve && ctx.Doc.GetElement(Ids.ToId(ends[1].id)) is MEPCurve;
+            AddNew(c, (elbow ? "elbow between " : "connect ") + ends[0].id + ":" + ends[0].idx + " and " + ends[1].id + ":" + ends[1].idx,
+                new Dictionary<string, object> { ["a"] = ends[0].id, ["ac"] = (long)ends[0].idx, ["b"] = ends[1].id, ["bc"] = (long)ends[1].idx, ["elbow"] = elbow });
+        }
+
+        private static void CopyFromDocOp(BuildContext ctx, OpSpec op, IList<long> ids, Collector c)
+        {
+            var handle = Arg.GetString(op.Args, "source").Trim();
+            var src = SourceDoc(ctx.Doc, handle) ?? throw new QueryException("copy_from_doc: source '" + handle + "' is not an open document (see docs)");
+            if (src.Equals(ctx.Doc)) throw new QueryException("copy_from_doc: source is this same document; use copy");
+            var missing = ids.Where(id => src.GetElement(Ids.ToId(id)) == null).ToList();
+            if (missing.Count > 0) throw new QueryException("copy_from_doc: do not exist in " + src.Title + ": " + string.Join(", ", missing.Take(10)));
+            var t = new Dictionary<string, object> { ["source"] = handle, ["ids"] = ids.Select(x => (object)x).ToList() };
+            if (op.Args.ContainsKey("offset")) t["offset"] = WriteKit.List(OpCatalog.Point(op.Args["offset"], op.Kind + " offset", true).Concat(new[] { 0.0 }).Take(3).ToArray());
+            AddNew(c, "copy " + ids.Count + " element(s) from " + src.Title, t);
+        }
+
+        internal static Document SourceDoc(Document current, string handle)
+        {
+            foreach (Document d in current.Application.Documents)
+                if (string.Equals(DocRegistry.Instance.IdOf(d), handle, StringComparison.OrdinalIgnoreCase)) return d;
+            return null;
         }
     }
 }

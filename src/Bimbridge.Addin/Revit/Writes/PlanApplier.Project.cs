@@ -4,6 +4,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Architecture;
+using Autodesk.Revit.DB.Electrical;
+using Autodesk.Revit.DB.Structure;
 using Bimbridge.Engine;
 
 namespace Bimbridge.Addin.Revit.Writes
@@ -17,6 +20,7 @@ namespace Bimbridge.Addin.Revit.Writes
         private static readonly HashSet<string> ProjectKinds = new HashSet<string>(StringComparer.Ordinal)
         {
             "workset_create", "view_template_create", "view_filter_create", "revision_create", "shared_param_bind", "sheet_duplicate",
+            "structural_create", "railing_create", "roof_create", "cable_tray_create", "mep_connect", "copy_from_doc",
         };
 
         private string ProjectGuard(string op, Dictionary<string, object> t)
@@ -34,6 +38,15 @@ namespace Bimbridge.Addin.Revit.Writes
                         ? "\u0000filter already exists: '" + name + "'" : "";
                 case "sheet_duplicate":
                     return _doc.GetElement(Ids.ToId(WriteKit.L(t, "src"))) is ViewSheet ? "" : "\u0000the source sheet no longer exists";
+                case "mep_connect":
+                    foreach (var (k, kc) in new[] { ("a", "ac"), ("b", "bc") })
+                    {
+                        var cn = PlanBuilder.FindConnector(_doc, WriteKit.L(t, k), (int)WriteKit.L(t, kc));
+                        if (cn == null || cn.IsConnected) return "\u0000connector " + WriteKit.L(t, kc) + " of " + WriteKit.L(t, k) + " is gone or already connected";
+                    }
+                    return "";
+                case "copy_from_doc":
+                    return PlanBuilder.SourceDoc(_doc, WriteKit.S(t, "source")) == null ? "\u0000the source document was closed" : "";
                 default:
                     return "";
             }
@@ -93,6 +106,76 @@ namespace Bimbridge.Addin.Revit.Writes
 #else
                     throw new InvalidOperationException("sheet_duplicate needs Revit 2023 or later");
 #endif
+                }
+                case "structural_create":
+                {
+                    var sym = (FamilySymbol)_doc.GetElement(Ids.ToId(WriteKit.L(t, "sym")));
+                    if (!sym.IsActive) sym.Activate();
+                    var lvl = (Level)_doc.GetElement(Ids.ToId(WriteKit.L(t, "level")));
+                    var p = PtList(t, "pts", lvl.Elevation);
+                    var kind = WriteKit.S(t, "kind");
+                    FamilyInstance fi;
+                    if (kind == "beam" || kind == "brace")
+                        fi = _doc.Create.NewFamilyInstance(Line.CreateBound(p[0], p[1]), sym, lvl, kind == "beam" ? StructuralType.Beam : StructuralType.Brace);
+                    else
+                    {
+                        fi = _doc.Create.NewFamilyInstance(p[0], sym, lvl, kind == "column" ? StructuralType.Column : StructuralType.Footing);
+                        if (t.ContainsKey("top_level") && fi.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_PARAM) is Parameter tp && !tp.IsReadOnly)
+                            tp.Set(Ids.ToId(WriteKit.L(t, "top_level")));
+                    }
+                    return new[] { Track(opIndex, op, fi.Id, t) };
+                }
+                case "railing_create":
+                {
+                    var lvl = (Level)_doc.GetElement(Ids.ToId(WriteKit.L(t, "level")));
+                    var p = PtList(t, "pts", lvl.Elevation);
+                    var loop = new CurveLoop();
+                    for (var i = 1; i < p.Count; i++) loop.Append(Line.CreateBound(p[i - 1], p[i]));
+                    var r = Railing.Create(_doc, loop, Ids.ToId(WriteKit.L(t, "rtype")), lvl.Id);
+                    return new[] { Track(opIndex, op, r.Id, t) };
+                }
+                case "roof_create":
+                {
+                    var lvl = (Level)_doc.GetElement(Ids.ToId(WriteKit.L(t, "level")));
+                    var p = PtList(t, "pts", lvl.Elevation);
+                    var arr = new CurveArray();
+                    for (var i = 0; i < p.Count; i++) arr.Append(Line.CreateBound(p[i], p[(i + 1) % p.Count]));
+                    var roof = _doc.Create.NewFootPrintRoof(arr, lvl, (RoofType)_doc.GetElement(Ids.ToId(WriteKit.L(t, "rtype"))), out var edges);
+                    if (t.ContainsKey("slope"))
+                        foreach (ModelCurve mc in edges)
+                        {
+                            roof.set_DefinesSlope(mc, true);
+                            roof.set_SlopeAngle(mc, WriteKit.D(t, "slope"));
+                        }
+                    return new[] { Track(opIndex, op, roof.Id, t) };
+                }
+                case "cable_tray_create":
+                {
+                    var tray = CableTray.Create(_doc, Ids.ToId(WriteKit.L(t, "ctype")), Xyz(t, "a"), Xyz(t, "b"), Ids.ToId(WriteKit.L(t, "level")));
+                    foreach (var (k, bip) in new[] { ("width", BuiltInParameter.RBS_CABLETRAY_WIDTH_PARAM), ("height", BuiltInParameter.RBS_CABLETRAY_HEIGHT_PARAM) })
+                        if (t.ContainsKey(k)) tray.get_Parameter(bip)?.Set(WriteKit.D(t, k));
+                    return new[] { Track(opIndex, op, tray.Id, t) };
+                }
+                case "mep_connect":
+                {
+                    var a = PlanBuilder.FindConnector(_doc, WriteKit.L(t, "a"), (int)WriteKit.L(t, "ac"));
+                    var b = PlanBuilder.FindConnector(_doc, WriteKit.L(t, "b"), (int)WriteKit.L(t, "bc"));
+                    if (WriteKit.B(t, "elbow"))
+                    {
+                        var fitting = _doc.Create.NewElbowFitting(a, b);
+                        return new[] { Track(opIndex, op, fitting.Id, t) };
+                    }
+                    a.ConnectTo(b);
+                    Track(opIndex, op, ElementId.InvalidElementId, t);   // a direct connection creates no element: verified on the connectors
+                    return new ElementId[0];
+                }
+                case "copy_from_doc":
+                {
+                    var src = PlanBuilder.SourceDoc(_doc, WriteKit.S(t, "source"));
+                    var off = t.ContainsKey("offset") ? Xyz(t, "offset") : XYZ.Zero;
+                    var copied = ElementTransformUtils.CopyElements(src, WriteKit.Longs(t, "ids").Select(Ids.ToId).ToList(), _doc, Transform.CreateTranslation(off), new CopyPasteOptions());
+                    foreach (var id in copied) Track(opIndex, op, id, t);
+                    return copied;
                 }
             }
             return null;
@@ -198,6 +281,8 @@ namespace Bimbridge.Addin.Revit.Writes
             var t = m.T;
             if (m.Kind == "workset_create")
                 return WorksetTable.IsWorksetNameUnique(_doc, WriteKit.S(t, "name")) ? "the workset is not in the model" : null;
+            if (m.Kind == "mep_connect" && m.Id == ElementId.InvalidElementId)
+                return PlanBuilder.FindConnector(_doc, WriteKit.L(t, "a"), (int)WriteKit.L(t, "ac"))?.IsConnected == true ? null : "the connectors are not connected";
             var e = _doc.GetElement(m.Id);
             if (e == null) return "no longer exists";
             var name = WriteKit.S(t, "name");
@@ -226,6 +311,16 @@ namespace Bimbridge.Addin.Revit.Writes
                 }
                 case "sheet_duplicate":
                     return ((ViewSheet)e).SheetNumber == WriteKit.S(t, "number") ? null : "number '" + ((ViewSheet)e).SheetNumber + "'";
+                case "structural_create":
+                case "railing_create":
+                case "roof_create":
+                case "cable_tray_create":
+                    if (m.Kind == "structural_create" && Ids.ToLong(e.GetTypeId()) != WriteKit.L(t, "sym")) return "different type";
+                    if (m.Kind == "roof_create" && !(e.get_Parameter(BuiltInParameter.HOST_AREA_COMPUTED)?.AsDouble() > 0)) return "no area";
+                    if (m.Kind == "cable_tray_create" && !SameLine((e.Location as LocationCurve)?.Curve, Xyz(t, "a"), Xyz(t, "b"))) return "the ends do not match";
+                    return null;
+                case "mep_connect":
+                    return PlanBuilder.FindConnector(_doc, WriteKit.L(t, "a"), (int)WriteKit.L(t, "ac"))?.IsConnected == true ? null : "the fitting did not connect";
             }
             return null;
         }

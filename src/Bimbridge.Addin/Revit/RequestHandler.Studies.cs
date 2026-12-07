@@ -144,5 +144,65 @@ namespace Bimbridge.Addin.Revit
             }
             return 0;
         }
+
+        /// <summary>Elements added, removed and changed (type or location) between this document and another open one, matched by UniqueId.</summary>
+        private Task<Response> ModelDiffCheck(Request request, CancellationToken ct)
+        {
+            var other = Arg.GetString(request.Args, "other");
+            if (string.IsNullOrWhiteSpace(other)) return Task.FromResult(Response.Fail(request.Id, Status.Invalid, "model_diff: other=dN (see docs)"));
+            var cats = Arg.GetStringList(request.Args, "cats");
+            return ReadCheck(request, ct, doc =>
+            {
+                var od = Writes.PlanBuilder.SourceDoc(doc, other) ?? throw new QueryException("model_diff: '" + other + "' is not an open document");
+                Dictionary<string, (string Cat, string Sig)> Snap(Document d)
+                {
+                    var r = new Dictionary<string, (string, string)>(StringComparer.Ordinal);
+                    foreach (var e in new FilteredElementCollector(d).WhereElementIsNotElementType())
+                    {
+                        if (e.Category == null || e.Category.CategoryType != CategoryType.Model) continue;
+                        if (cats.Count > 0 && !cats.Any(c => string.Equals(c, e.Category.Name, StringComparison.OrdinalIgnoreCase))) continue;
+                        r[e.UniqueId] = (e.Category.Name, Writes.WriteKit.TypeName(d, e) + "|" + Writes.WriteKit.Loc(e));
+                    }
+                    return r;
+                }
+                return ModelDiff.Compare(Snap(od), Snap(doc));
+            });
+        }
+
+        // shortcut: lines and polylines only (no arcs or blocks' text), add arcs when a CAD → BIM job needs curved walls.
+        /// <summary>Lines of an imported or linked DWG in model coordinates, by layer, ready for wall_create / detail_line (CAD → BIM).</summary>
+        private Task<Response> CadLinesCheck(Request request, CancellationToken ct)
+        {
+            var ids = IdArgs(request);
+            if (ids.Count != 1) return Task.FromResult(Response.Fail(request.Id, Status.Invalid, "cad_lines: ids= one CAD import or link instance"));
+            var layers = new HashSet<string>(Arg.GetStringList(request.Args, "layers"), StringComparer.OrdinalIgnoreCase);
+            return ReadCheck(request, ct, doc =>
+            {
+                if (!(doc.GetElement(Ids.ToId(ids[0])) is ImportInstance cad)) throw new QueryException("cad_lines: " + ids[0] + " is not a CAD import or link");
+                var byLayer = new Dictionary<string, List<object>>(StringComparer.OrdinalIgnoreCase);
+                var n = 0;
+                void Walk(GeometryElement g, Transform tr)
+                {
+                    foreach (var o in g)
+                    {
+                        if (o is GeometryInstance gi) { Walk(gi.GetSymbolGeometry(), tr.Multiply(gi.Transform)); continue; }
+                        var layer = (doc.GetElement(o.GraphicsStyleId) as GraphicsStyle)?.GraphicsStyleCategory?.Name ?? "?";
+                        if (layers.Count > 0 && !layers.Contains(layer)) continue;
+                        var pts = o is Line ln ? new[] { ln.GetEndPoint(0), ln.GetEndPoint(1) } : o is PolyLine pl ? pl.GetCoordinates().ToArray() : null;
+                        if (pts == null || n >= 5000) continue;
+                        if (!byLayer.TryGetValue(layer, out var l)) byLayer[layer] = l = new List<object>();
+                        l.Add(pts.Select(p => (object)Writes.WriteKit.List(Math.Round(tr.OfPoint(p).X, 4), Math.Round(tr.OfPoint(p).Y, 4))).ToList());
+                        n++;
+                    }
+                }
+                Walk(cad.get_Geometry(new Options()), Transform.Identity);
+                return new Dictionary<string, object>
+                {
+                    ["units"] = "model feet [x,y]", ["polylines"] = (long)n, ["truncated"] = n >= 5000,
+                    ["layers"] = byLayer.ToDictionary(k => k.Key, k => (object)k.Value),
+                    ["next"] = "plan wall_create points=<a polyline> level=…, or detail_line in a view",
+                };
+            });
+        }
     }
 }

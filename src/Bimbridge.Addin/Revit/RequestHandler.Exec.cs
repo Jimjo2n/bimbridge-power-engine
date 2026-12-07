@@ -1030,7 +1030,7 @@ namespace Bimbridge.Addin.Revit
 
         private static readonly string[] DocVerbs =
         {
-            "save", "save_as", "sync", "pdf", "ifc", "schedule_csv", "dwg", "nwc", "fbx", "image", "close", "verify_disk", "enable_worksharing", "relinquish", "reload_latest",
+            "save", "save_as", "sync", "pdf", "ifc", "schedule_csv", "dwg", "nwc", "fbx", "image", "close", "verify_disk", "enable_worksharing", "relinquish", "reload_latest", "link_reload", "link_unload",
         };
 
         private async Task<Response> DocOp(Session session, Request request, CancellationToken ct)
@@ -1075,6 +1075,7 @@ namespace Bimbridge.Addin.Revit
                             case "enable_worksharing": data = CollabOps.EnableWorksharing(doc, a); break;
                             case "relinquish": data = CollabOps.Relinquish(doc, a); break;
                             case "reload_latest": data = CollabOps.ReloadLatest(doc, diffs); break;
+                            case "link_reload": case "link_unload": data = CollabOps.Link(doc, a, verb); break;
                         }
                     }
                     catch (OpFail ex) { fail = ex.Message; failStatus = ex.State; }

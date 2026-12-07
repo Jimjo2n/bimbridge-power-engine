@@ -111,6 +111,12 @@ namespace Bimbridge.Addin.Revit.Writes
                 case "shared_param_bind": SharedParamBindOp(ctx, op, c); break;
                 case "sheet_duplicate": SheetDuplicateOp(ctx, op, ids, c); break;
                 case "viewport_align": ViewportAlignOp(ctx, op, ids, c); break;
+                case "structural_create": StructuralCreateOp(ctx, op, c); break;
+                case "railing_create": RailingCreateOp(ctx, op, c); break;
+                case "roof_create": RoofCreateOp(ctx, op, c); break;
+                case "cable_tray_create": CableTrayCreateOp(ctx, op, c); break;
+                case "mep_connect": MepConnectOp(ctx, op, c); break;
+                case "copy_from_doc": CopyFromDocOp(ctx, op, ids, c); break;
                 default: throw new QueryException("operation not implemented: " + op.Kind);
             }
             c.Finish();

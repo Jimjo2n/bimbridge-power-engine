@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: 1.0 coverage (pyRevit and Horizun parity)
+
+Compiled for Revit 2022–2027 and validated offline; nothing new has run inside Revit (1.0 ships without a native campaign).
+
+- **Typed plan operations (18 new, 64 in total):** `workset_create`, `view_template_create`, `view_filter_create` (rule + optional color/hide on views or templates), `revision_create`, `purge` (Revit 2024+), `color_by_param`, `shared_param_bind`, `sheet_duplicate` (2023+), `viewport_align`, `structural_create` (beam, brace, column, footing), `railing_create`, `roof_create`, `cable_tray_create`, `mep_connect` (elbow or direct connection), `copy_from_doc`. Each creation is re-read after commit like the 0.9.1 modeling operations.
+- **Document verbs:** `dwg`, `nwc`, `fbx`, `image` exports verified on disk; collaboration `enable_worksharing`, `relinquish`, `reload_latest`, `link_reload`, `link_unload`.
+- **Read checks:** `ownership` (checkout status, owner, last changed by), `lighting_calc` (lumen-method lux per room with optional target), `quantities`, `model_diff` (against another open document), `cad_lines` (DWG lines per layer for CAD → BIM).
+- Coverage catalog: 17 F-entries moved from dynamic C# or missing to typed, plus new entries for the lighting study, sheet duplicate, viewport align and copy between documents.
+
 ## 0.9.7 experimental
 
 - Updater (patch for 0.9.6): the update now installs immediately and loads on the next Revit start, as the Update button promises. It no longer waits for every Revit process to exit, which never finished when a windowless Revit stayed alive.

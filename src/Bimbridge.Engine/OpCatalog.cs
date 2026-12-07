@@ -191,6 +191,25 @@ namespace Bimbridge.Engine
             I("viewport_align", "Align viewports", true, false, new[] { "reference" }, new string[0],
               "moves the single viewport of each sheet in ids to the center of the reference sheet's single viewport (pyRevit align viewports).",
               "{\"op\":\"viewport_align\",\"ids\":[124,125],\"reference\":\"10E.02.NUL\"}"),
+            // ---- 1.0: discipline parity (structure, architecture, MEP, cross-document) ----
+            I("structural_create", "Create structural element", false, true, new[] { "kind", "type", "level", "points" }, new[] { "top_level" },
+              "kind = beam|brace (points = [start,end] [x,y,z]) or column|footing (points = [[x,y]] one or more). type = \"Family: Type\" of a loaded structural family. Columns may reach top_level.",
+              "{\"op\":\"structural_create\",\"kind\":\"beam\",\"type\":\"W Shapes: W12X26\",\"level\":\"LEVEL 02\",\"points\":[[0,0,12],[30,0,12]]}"),
+            I("railing_create", "Create railing", false, true, new[] { "points", "level" }, new[] { "type" },
+              "railing along an open polyline [[x,y],…] on the level (default railing type if omitted).",
+              "{\"op\":\"railing_create\",\"points\":[[0,0],[20,0],[20,8]],\"level\":\"LEVEL 02\"}"),
+            I("roof_create", "Create footprint roof", false, true, new[] { "points", "level" }, new[] { "type", "slope" },
+              "footprint roof from a closed boundary [[x,y],…] on the level; slope (rise/run, e.g. 0.25) on every edge, flat if omitted.",
+              "{\"op\":\"roof_create\",\"points\":[[0,0],[40,0],[40,30],[0,30]],\"level\":\"ROOF\",\"slope\":0.25}"),
+            I("cable_tray_create", "Create cable tray", false, true, new[] { "start", "end", "level" }, new[] { "type", "width", "height" },
+              "straight cable tray from start [x,y,z] to end [x,y,z]; optional type and size.",
+              "{\"op\":\"cable_tray_create\",\"start\":[0,0,10],\"end\":[40,0,10],\"level\":\"LEVEL 02\",\"width\":\"12 in\",\"height\":\"4 in\"}"),
+            I("mep_connect", "Connect MEP elements", false, true, new[] { "a", "b" }, new string[0],
+              "connects two free connectors {id,connector}: an elbow fitting when both are pipes/ducts/conduits/trays meeting at an angle, otherwise a direct connection. Connector indexes: check terminals_audit or fam info.",
+              "{\"op\":\"mep_connect\",\"a\":{\"id\":101,\"connector\":1},\"b\":{\"id\":102,\"connector\":0}}"),
+            I("copy_from_doc", "Copy from another document", true, true, new[] { "source" }, new[] { "offset" },
+              "copies the ids from another open document (source = dN handle from docs) into this one, with an optional offset [x,y,z]; types come along as Revit decides (duplicate types renamed).",
+              "{\"op\":\"copy_from_doc\",\"source\":\"d2\",\"ids\":[2001,2002],\"offset\":[0,0,0]}"),
         };
 
         private static Info I(string kind, string name, bool needsIds, bool creates, string[] req, string[] opt, string help, string example) =>

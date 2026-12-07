@@ -541,8 +541,10 @@ namespace Bimbridge.Addin.Revit
             if (name == "ownership") return await OwnershipCheck(request, ct).ConfigureAwait(false);
             if (name == "lighting_calc") return await LightingCalcCheck(request, ct).ConfigureAwait(false);
             if (name == "quantities") return await QuantitiesCheck(request, ct).ConfigureAwait(false);
+            if (name == "model_diff") return await ModelDiffCheck(request, ct).ConfigureAwait(false);
+            if (name == "cad_lines") return await CadLinesCheck(request, ct).ConfigureAwait(false);
             if (name != "lighting_audit")
-                return Response.Fail(request.Id, Status.Invalid, "available checks: lighting_audit, schedule_audit, view_audit, callouts_audit, terminals_audit, equipment_audit, route_audit, groups_audit, annotations_audit, riser_geometry, copy_monitor, coverage, history, model_health, ownership, lighting_calc, quantities");
+                return Response.Fail(request.Id, Status.Invalid, "available checks: lighting_audit, schedule_audit, view_audit, callouts_audit, terminals_audit, equipment_audit, route_audit, groups_audit, annotations_audit, riser_geometry, copy_monitor, coverage, history, model_health, ownership, lighting_calc, quantities, model_diff, cad_lines");
 
             var tagRule = LegacyAliases.Token(Arg.GetString(request.Args, "tags") ?? "one");
             if (tagRule != "one" && tagRule != "none" && tagRule != "ignore")

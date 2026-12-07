@@ -28,7 +28,7 @@ namespace Bimbridge.Engine
         {
             var o = s.Args;
             var kind = s.Kind;
-            var usesIds = kind == "sheet_duplicate" || kind == "viewport_align";
+            var usesIds = kind == "sheet_duplicate" || kind == "viewport_align" || kind == "copy_from_doc";
             if (!usesIds && (s.Ids.Count > 0 || s.Set != null)) throw new QueryException(kind + ": does not take ids");
             switch (kind)
             {
@@ -81,9 +81,66 @@ namespace Bimbridge.Engine
                     break;
                 }
                 case "viewport_align":
-                    if (s.RefOps.Count > 0) throw new QueryException(kind + ": align sheets that already exist (no @n)");
+                case "copy_from_doc":
+                    if (s.RefOps.Count > 0 || s.Set != null) throw new QueryException(kind + ": give ids that already exist (no @n or $set)");
+                    if (kind == "copy_from_doc")
+                    {
+                        if (s.Ids.Count > PlanOpsLimits.MaxEntries) throw new QueryException(kind + ": maximum " + PlanOpsLimits.MaxEntries + " ids");
+                        if (o.ContainsKey("offset")) OpCatalog.Point(o["offset"], kind + " offset", true);
+                    }
+                    break;
+                case "structural_create":
+                {
+                    var k = (Arg.GetString(o, "kind") ?? "").Trim().ToLowerInvariant();
+                    var linear = k == "beam" || k == "brace";
+                    if (!linear && k != "column" && k != "footing") throw new QueryException(kind + " kind: beam|brace|column|footing");
+                    var pts = OpCatalog.Points(o["points"], kind + " points", linear ? 2 : 1, linear ? 2 : ModelOps.MaxLoopVertices, true);
+                    if (linear && Distance(pts[0], pts[1]) < Draw2D.ShortCurve) throw new QueryException(kind + ": start and end coincide");
+                    if (o.ContainsKey("top_level") && k != "column") throw new QueryException(kind + ": top_level only for columns");
+                    break;
+                }
+                case "railing_create":
+                {
+                    var rp = OpCatalog.Points(o["points"], kind + " points", 2, ModelOps.MaxWallSegments + 1, false);
+                    Draw2D.Segments(rp, false, out var re);
+                    if (re != null) throw new QueryException(kind + ": " + re);
+                    break;
+                }
+                case "roof_create":
+                {
+                    var le = Draw2D.ValidateLoop(OpCatalog.Points(o["points"], kind + " points", 3, ModelOps.MaxLoopVertices, false));
+                    if (le != null) throw new QueryException(kind + ": " + le);
+                    var slope = OpCatalog.Number(o, "slope", kind);
+                    if (slope.HasValue && (slope < 0 || slope > 10)) throw new QueryException(kind + " slope: rise/run between 0 and 10");
+                    break;
+                }
+                case "cable_tray_create":
+                {
+                    var a = OpCatalog.Point(o["start"], kind + " start", true);
+                    var b = OpCatalog.Point(o["end"], kind + " end", true);
+                    if (a.Length != 3 || b.Length != 3) throw new QueryException(kind + ": use [x,y,z]");
+                    if (Distance(a, b) < Draw2D.ShortCurve) throw new QueryException(kind + ": start and end coincide");
+                    foreach (var key in new[] { "width", "height" })
+                    {
+                        var v = OpCatalog.Length(o, key, kind);
+                        if (v.HasValue && !(v > 0 && v < 20)) throw new QueryException(kind + " " + key + ": between 0 and 20 ft");
+                    }
+                    break;
+                }
+                case "mep_connect":
+                    foreach (var key in new[] { "a", "b" }) Terminal(o, key, kind);
                     break;
             }
+        }
+
+        private static double Distance(double[] a, double[] b) => Math.Sqrt(a.Zip(b, (x, y) => (x - y) * (x - y)).Sum());
+
+        public static (long Id, int Connector) Terminal(IDictionary<string, object> o, string key, string kind)
+        {
+            if (!(o.TryGetValue(key, out var v) && v is Dictionary<string, object> t) || !(Arg.GetLong(t, "id") is long id) || id <= 0 ||
+                !(Arg.GetLong(t, "connector") is long c) || c < 0 || c > 1000)
+                throw new QueryException(kind + ": " + key + " needs {id, connector}");
+            return (id, (int)c);
         }
 
         public static string Rule(IDictionary<string, object> o)

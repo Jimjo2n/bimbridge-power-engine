@@ -335,6 +335,11 @@ namespace Bimbridge.Engine.Coverage
                 ["F34-EXPORT-NWC-001"] = ("doc:nwc", new[] { Cad }, "new file, size and SHA-256"),
                 ["F33-RENDER-IMG-001"] = ("doc:image", new[] { Cad }, "new PNG files, size and SHA-256"),
                 ["F30-OWN-001"] = ("doc:relinquish", new[] { Collab }, "owned worksets re-read; IsWorkshared after enabling"),
+                ["F06-ROOF-CREATE-001"] = ("typed:roof_create", new[] { Proj, ProjApply }, "roof re-read: area > 0"),
+                ["F08-RAIL-CREATE-001"] = ("typed:railing_create", new[] { Proj, ProjApply }, "railing re-read"),
+                ["F20-TRAY-001"] = ("typed:cable_tray_create", new[] { Proj, ProjApply }, "tray re-read: ends"),
+                ["F12-STR-PLACE-001"] = ("typed:structural_create", new[] { Proj, ProjApply }, "element re-read: type"),
+                ["F16-CONN-CONNECT-001"] = ("typed:mep_connect", new[] { Proj, ProjApply }, "connectors re-read as connected"),
             };
             foreach (var kv in upgraded)
             {
@@ -353,6 +358,7 @@ namespace Bimbridge.Engine.Coverage
                     "lumen-method math tested offline; room assignment by FamilyInstance.Room or room at point", "lumen method (average), not point-by-point; flux from a fixture parameter"),
                 WithLimits(Typed("F27-SHEET-DUP-001", "F27", "sheets", "Duplicate sheets (empty, with views, with detailing)", "Duplicate sheet", "DUPLICATE", "sheet_duplicate",
                     "copy numbered original + suffix", new[] { "ProjectOpsTests" }), "Revit 2023+ (ViewSheet.Duplicate)"),
+                Typed("F02-COPY-DOC-001", "F02", "transformations", "Copy elements from another open document", "Copy between documents", "COPY", "copy_from_doc", "copies in this document with the requested offset", new[] { "ProjectOpsTests" }),
                 Typed("F27-VIEWPORT-ALIGN-001", "F27", "sheets", "Align viewports to a reference sheet", "Align viewports", "MOVE", "viewport_align", "viewport centers equal to the reference", new[] { "ProjectOpsTests" }),
             });
         }
