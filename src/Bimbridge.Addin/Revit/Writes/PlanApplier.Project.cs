@@ -285,8 +285,14 @@ namespace Bimbridge.Addin.Revit.Writes
                     var p = PtList(t, "pts", 0);
                     var curves = new List<Curve>();
                     for (var i = 1; i < p.Count; i++) curves.Add(Line.CreateBound(p[i - 1], p[i]));
-                    var r = Rebar.CreateFromCurves(_doc, RebarStyle.Standard, (RebarBarType)_doc.GetElement(Ids.ToId(WriteKit.L(t, "btype"))), null, null,
-                        _doc.GetElement(Ids.ToId(WriteKit.L(t, "host"))), Xyz(t, "normal"), curves, RebarHookOrientation.Left, RebarHookOrientation.Left, true, true);
+                    var bar = (RebarBarType)_doc.GetElement(Ids.ToId(WriteKit.L(t, "btype")));
+                    var host = _doc.GetElement(Ids.ToId(WriteKit.L(t, "host")));
+#if REVIT2027_OR_GREATER
+                    // 2027 replaced hook types/orientations with BarTerminationsData; an empty one = no hooks, as before.
+                    var r = Rebar.CreateFromCurves(_doc, RebarStyle.Standard, bar, host, Xyz(t, "normal"), curves, new BarTerminationsData(_doc), true, true);
+#else
+                    var r = Rebar.CreateFromCurves(_doc, RebarStyle.Standard, bar, null, null, host, Xyz(t, "normal"), curves, RebarHookOrientation.Left, RebarHookOrientation.Left, true, true);
+#endif
                     return new[] { Track(opIndex, op, r.Id, t) };
                 }
                 case "steel_connection":
