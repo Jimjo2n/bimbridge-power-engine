@@ -15,7 +15,7 @@ namespace Bimbridge.Addin.Revit.Families
     /// (Export grant) and do not change the model: the IFC export, which Revit requires inside a transaction, is always rolled back.
     /// Verification (new file, size, hash; schedule rows) happens afterwards, as in doc pdf.
     /// </summary>
-    public static class ExportOps
+    public static partial class ExportOps
     {
         private static string Folder(IDictionary<string, object> a)
         {

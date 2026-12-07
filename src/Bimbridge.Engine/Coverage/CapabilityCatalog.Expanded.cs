@@ -318,6 +318,74 @@ namespace Bimbridge.Engine.Coverage
                 if (e == null) throw new System.InvalidOperationException("Expand: does not exist " + kv.Key);
                 e.PostableCommands = e.PostableCommands.Concat(kv.Value).Distinct().ToArray();
             }
+
+            // 1.0: capabilities that moved from dynamic C# (or missing) to a typed operation, document verb or read check.
+            const string Proj = "src/Bimbridge.Addin/Revit/Writes/PlanBuilder.Project.cs", ProjApply = "src/Bimbridge.Addin/Revit/Writes/PlanApplier.Project.cs";
+            const string Cad = "src/Bimbridge.Addin/Revit/Families/ExportOps.Cad.cs", Collab = "src/Bimbridge.Addin/Revit/Families/CollabOps.cs", Studies = "src/Bimbridge.Addin/Revit/RequestHandler.Studies.cs";
+            var upgraded = new Dictionary<string, (string Strategy, string[] Impl, string Verifier)>
+            {
+                ["F01-DOC-PURGE-001"] = ("typed:purge", new[] { Proj }, "every purged element listed in the diff and re-read as deleted"),
+                ["F04-PARAM-SHARED-001"] = ("typed:shared_param_bind", new[] { Proj, ProjApply }, "binding re-read: instance/type and categories"),
+                ["F24-VIEW-FILTER-001"] = ("typed:view_filter_create", new[] { Proj, ProjApply }, "filter re-read: categories and views where it is applied"),
+                ["F24-VIEW-TEMPLATE-001"] = ("typed:view_template_create", new[] { Proj, ProjApply }, "template re-read: IsTemplate and name"),
+                ["F27-REVISION-001"] = ("typed:revision_create", new[] { Proj, ProjApply }, "revision re-read: description"),
+                ["F30-WS-CREATE-001"] = ("typed:workset_create", new[] { Proj, ProjApply }, "workset name re-read in the workset table"),
+                ["F09-COLORFILL-001"] = ("typed:color_by_param", new[] { Proj }, "per-element overrides re-read in the view"),
+                ["F34-EXPORT-DWG-001"] = ("doc:dwg", new[] { Cad }, "new files in the folder, size and SHA-256"),
+                ["F34-EXPORT-NWC-001"] = ("doc:nwc", new[] { Cad }, "new file, size and SHA-256"),
+                ["F33-RENDER-IMG-001"] = ("doc:image", new[] { Cad }, "new PNG files, size and SHA-256"),
+                ["F30-OWN-001"] = ("doc:relinquish", new[] { Collab }, "owned worksets re-read; IsWorkshared after enabling"),
+                ["F05-WALL-SWEEP-001"] = ("typed:wall_sweep_create", new[] { Proj, ProjApply }, "sweep or reveal hosted by the wall"),
+                ["F25-TEXT-REPLACE-001"] = ("typed:text_replace", new[] { Proj, ProjApply }, "each note re-read with the new text"),
+                ["F06-ROOF-CREATE-001"] = ("typed:roof_create", new[] { Proj, ProjApply }, "roof re-read: area > 0"),
+                ["F08-RAIL-CREATE-001"] = ("typed:railing_create", new[] { Proj, ProjApply }, "railing re-read"),
+                ["F20-TRAY-001"] = ("typed:cable_tray_create", new[] { Proj, ProjApply }, "tray re-read: ends"),
+                ["F04-MAT-CREATE-001"] = ("typed:material_create", new[] { Proj, ProjApply }, "material re-read: name"),
+                ["F04-STD-STYLES-001"] = ("typed:line_style_create", new[] { Proj, ProjApply }, "line style re-read: name"),
+                ["F04-PROJ-INFO-001"] = ("typed:units_set", new[] { Proj, ProjApply }, "project format options re-read"),
+                ["F08-CURTAIN-001"] = ("typed:curtain_grid_add", new[] { Proj, ProjApply }, "grid lines created and re-read"),
+                ["F11-TOPO-001"] = ("typed:toposolid_create", new[] { Proj, ProjApply }, "toposolid re-read (Revit 2024+)"),
+                ["F13-STEEL-001"] = ("typed:steel_connection", new[] { Proj, ProjApply }, "connection re-read"),
+                ["F13-STEEL-CONN-001"] = ("typed:steel_connection", new[] { Proj, ProjApply }, "connection re-read"),
+                ["F14-REBAR-001"] = ("typed:rebar_create", new[] { Proj, ProjApply }, "rebar re-read"),
+                ["F19-SPRINKLER-001"] = ("typed:place_grid", new[] { Proj }, "placed instances re-read like place; connect with mep_route"),
+                ["F23-FAM-GEOM-001"] = ("doc:family_create", new[] { Collab }, "RFA saved and verified on disk; optional load into the project"),
+                ["F23-FAM-NEW-001"] = ("doc:family_create", new[] { Collab }, "RFA saved and verified on disk"),
+                ["F28-LINK-IFC-001"] = ("doc:open_ifc", new[] { Collab }, "IFC opened as a document with a handle; copy_from_doc brings elements"),
+                ["F28-POINTCLOUD-001"] = ("doc:link_pointcloud", new[] { Collab }, "point cloud instance created"),
+                ["F31-ASSEMBLY-001"] = ("typed:assembly_create", new[] { Proj, ProjApply }, "assembly re-read: members"),
+                ["F31-PARTS-001"] = ("typed:parts_create", new[] { Proj, ProjApply }, "PartUtils.HasAssociatedParts per element"),
+                ["F12-STR-PLACE-001"] = ("typed:structural_create", new[] { Proj, ProjApply }, "element re-read: type"),
+                ["F16-CONN-CONNECT-001"] = ("typed:mep_connect", new[] { Proj, ProjApply }, "connectors re-read as connected"),
+            };
+            foreach (var kv in upgraded)
+            {
+                var e = l.FirstOrDefault(c => c.Id == kv.Key) ?? throw new System.InvalidOperationException("1.0 upgrade: does not exist " + kv.Key);
+                e.Strategy = kv.Value.Strategy;
+                e.Status = CoverageStatus.IMPLEMENTED_UNVERIFIED;
+                e.Implementation = kv.Value.Impl;
+                e.Tests = new[] { "ProjectOpsTests" };
+                e.Verifier = kv.Value.Verifier;
+                e.Limitations = "1.0: compiled 2022–2027 and validated offline; not run inside Revit (no native campaign for 1.0)";
+            }
+            l.AddRange(new[]
+            {
+                Engine("F33-LIGHT-CALC-001", "F33", "analysis", "Lighting study: average illuminance per room (lumen method)", "Lighting study", "ANALYZE",
+                    "lux and footcandles per room, fixtures and lumens, rooms below a target", new[] { "src/Bimbridge.Engine/Qa/LightingStudy.cs", Studies }, new[] { "ProjectOpsTests" },
+                    "lumen-method math tested offline; room assignment by FamilyInstance.Room or room at point", "lumen method (average), not point-by-point; flux from a fixture parameter"),
+                WithLimits(Typed("F27-SHEET-DUP-001", "F27", "sheets", "Duplicate sheets (empty, with views, with detailing)", "Duplicate sheet", "DUPLICATE", "sheet_duplicate",
+                    "copy numbered original + suffix", new[] { "ProjectOpsTests" }), "Revit 2023+ (ViewSheet.Duplicate)"),
+                Typed("F04-TYPE-DUP-001", "F04", "types", "Duplicate any type with a new name", "Duplicate type", "DUPLICATE", "type_duplicate", "new type re-read by name", new[] { "ProjectOpsTests" }),
+                Typed("F09-ROOM-FINISH-001", "F09", "rooms", "Floor finish from room boundary", "Room floor finish", "CREATE", "floor_from_room", "one floor per room following its outer boundary", new[] { "ProjectOpsTests" }),
+                Typed("F27-SHEET-LAYOUT-001", "F27", "sheets", "Automatic layout of views on a sheet", "Sheet layout", "CREATE", "sheet_layout", "viewports packed inside the titleblock", new[] { "ProjectOpsTests" }),
+                Typed("F16-ROUTE-001", "F16", "routing", "Orthogonal pipe or duct route between two connectors", "MEP route", "CREATE", "mep_route", "segments, elbows and both ends connected", new[] { "ProjectOpsTests" }),
+                Engine("F02-SEL-SIMILAR-001", "F02", "selection", "Select similar (same type or category, optionally in a view)", "Select similar", "QUERY", "ids of similar elements",
+                    new[] { Studies }, new[] { "ProjectOpsTests" }, "read-only collector by type or category"),
+                Engine("F32-CLASH-FIX-001", "F32", "coordination", "Clash resolution proposal (shortest separating move)", "Clash resolution", "ANALYZE", "move vector and ready-to-apply plan op",
+                    new[] { "src/Bimbridge.Engine/Qa/ClashFix.cs", Studies }, new[] { "ProjectOpsTests" }, "box math tested offline", "bounding boxes, not exact solids"),
+                Typed("F02-COPY-DOC-001", "F02", "transformations", "Copy elements from another open document", "Copy between documents", "COPY", "copy_from_doc", "copies in this document with the requested offset", new[] { "ProjectOpsTests" }),
+                Typed("F27-VIEWPORT-ALIGN-001", "F27", "sheets", "Align viewports to a reference sheet", "Align viewports", "MOVE", "viewport_align", "viewport centers equal to the reference", new[] { "ProjectOpsTests" }),
+            });
         }
     }
 }

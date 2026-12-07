@@ -1028,13 +1028,18 @@ namespace Bimbridge.Addin.Revit
 
         // ---------------- doc ----------------
 
+        private static readonly string[] DocVerbs =
+        {
+            "save", "save_as", "sync", "pdf", "ifc", "schedule_csv", "dwg", "nwc", "fbx", "image", "close", "verify_disk", "enable_worksharing", "relinquish", "reload_latest", "link_reload", "link_unload", "open_ifc", "link_pointcloud", "family_create",
+        };
+
         private async Task<Response> DocOp(Session session, Request request, CancellationToken ct)
         {
             var a = request.Args;
             var verb = (Arg.GetString(a, "action") ?? "").Trim().ToLowerInvariant();
             if (verb == "save_as") { verb = "save"; if (Arg.GetString(a, "as") == null) return Response.Fail(request.Id, Status.Invalid, "save_as needs as=path"); }
-            if (verb != "save" && verb != "sync" && verb != "sync" && verb != "pdf" && verb != "ifc" && verb != "schedule_csv" && verb != "close" && verb != "verify_disk")
-                return Response.Fail(request.Id, Status.Invalid, "doc: save, save_as, sync, pdf, ifc, schedule_csv, close or verify_disk");
+            if (!DocVerbs.Contains(verb))
+                return Response.Fail(request.Id, Status.Invalid, "doc: " + string.Join(", ", DocVerbs));
             if (!_config.AllowsDocOps)
                 return Response.Fail(request.Id, Status.Rejected, "this Revit does not have save, sync or export enabled through this connector (levels " + _config.Levels + "). Tell the user.");
             var diffs = new List<string>();
@@ -1063,6 +1068,17 @@ namespace Bimbridge.Addin.Revit
                             case "schedule_csv": data = ExportOps.ScheduleCsv(doc, a, pend, diffs); break;
                             case "close": data = DocOps.Close(app, doc, a); break;
                             case "verify_disk": data = DocOps.VerifyOnDisk(app, doc, a, session.Sets, DocRegistry.Instance.IdOf(doc)); break;
+                            case "dwg": data = ExportOps.Dwg(doc, a, pend, diffs); break;
+                            case "nwc": data = ExportOps.Nwc(doc, a, pend, diffs); break;
+                            case "fbx": data = ExportOps.Fbx(doc, a, pend, diffs); break;
+                            case "image": data = ExportOps.Image(doc, a, pend, diffs); break;
+                            case "enable_worksharing": data = CollabOps.EnableWorksharing(doc, a); break;
+                            case "relinquish": data = CollabOps.Relinquish(doc, a); break;
+                            case "reload_latest": data = CollabOps.ReloadLatest(doc, diffs); break;
+                            case "link_reload": case "link_unload": data = CollabOps.Link(doc, a, verb); break;
+                            case "open_ifc": data = CollabOps.OpenIfc(app, a); break;
+                            case "link_pointcloud": data = CollabOps.LinkPointCloud(doc, a); break;
+                            case "family_create": data = CollabOps.FamilyCreate(app, doc, a, pend); break;
                         }
                     }
                     catch (OpFail ex) { fail = ex.Message; failStatus = ex.State; }

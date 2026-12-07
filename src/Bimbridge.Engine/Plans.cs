@@ -294,6 +294,39 @@ namespace Bimbridge.Engine
                 case "schedule_create":
                     ModelOps.Validate(s.Kind, o, s);
                     break;
+                case "workset_create":
+                case "view_template_create":
+                case "view_filter_create":
+                case "revision_create":
+                case "purge":
+                case "color_by_param":
+                case "shared_param_bind":
+                case "sheet_duplicate":
+                case "viewport_align":
+                case "structural_create":
+                case "railing_create":
+                case "roof_create":
+                case "cable_tray_create":
+                case "mep_connect":
+                case "copy_from_doc":
+                case "material_create":
+                case "type_duplicate":
+                case "assembly_create":
+                case "parts_create":
+                case "curtain_grid_add":
+                case "wall_sweep_create":
+                case "floor_from_room":
+                case "toposolid_create":
+                case "text_replace":
+                case "sheet_layout":
+                case "units_set":
+                case "line_style_create":
+                case "mep_route":
+                case "place_grid":
+                case "rebar_create":
+                case "steel_connection":
+                    ProjectOps.Validate(s);
+                    break;
                 case "filled_region":
                 {
                     var fp = OpCatalog.Points(o["points"], "filled_region points", 3, 200, false);

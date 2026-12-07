@@ -90,6 +90,8 @@ namespace Bimbridge.Addin.Revit.Writes
                     return sp == null ? WriteKit.Missing : _doc.GetElement(sp.AsElementId())?.Name ?? "none";
                 }
                 case "section_box": return v is View3D v3 ? PlanBuilder.SectionBoxCanon(v3) : WriteKit.Missing;
+                case "vp_center": return e is Viewport vpc ? WriteKit.Xyz(vpc.GetBoxCenter()) : WriteKit.Missing;
+                case "text": return e is TextNote tnote ? tnote.Text : WriteKit.Missing;
             }
             if (entry.Key.StartsWith("oculto@", StringComparison.Ordinal))
             {
@@ -207,7 +209,7 @@ namespace Bimbridge.Addin.Revit.Writes
                     return "";
                 }
                 default:
-                    return ModelGuard(entry.Op, t) ?? "";
+                    return ModelGuard(entry.Op, t) ?? ProjectGuard(entry.Op, t) ?? "";
             }
         }
 
@@ -763,6 +765,12 @@ namespace Bimbridge.Addin.Revit.Writes
             var v = e as View;
             switch (entry.Key)
             {
+                case "text":
+                    ((TextNote)e).Text = Convert.ToString(target, CultureInfo.InvariantCulture);
+                    break;
+                case "vp_center":
+                    ((Viewport)e).SetBoxCenter(WriteKit.P(new Dictionary<string, object> { ["p"] = target }, "p"));
+                    break;
                 case "type":
                 {
                     var tid = Ids.ToId(Convert.ToInt64(target, CultureInfo.InvariantCulture));
@@ -1026,7 +1034,7 @@ namespace Bimbridge.Addin.Revit.Writes
                 case "detail_component": return new[] { DetailComponentCreate(t) };
                 case "dimension": return new[] { DimensionCreate(t) };
                 default:
-                    var made = ModelCreate(op, t, opIndex);
+                    var made = ModelCreate(op, t, opIndex) ?? ProjectCreate(op, t, opIndex);
                     if (made != null) return made;
                     throw new InvalidOperationException("don't know how to create with " + op);
             }
