@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0: BIMBRIDGE Studio and a branded ribbon
+
+Compiled offline for Revit 2022–2027; nothing new has run inside Revit yet.
+
+- **BIMBRIDGE Studio:** a dockable pane inside Revit (right side by default; it can float or move to another monitor). Home shows the state, an animated flow of every request (agents → bridge → C# / Rust / Python → Revit), figures, agents and quick actions. Tools lists all typed operations by category with search and a ready request to copy. Queue shows the expected impact (new, modified, deleted) and opens the review. CAD → Revit explains the four steps and opens the transfer window. Activity shows recent operations by agent, success, average time and Power Engine figures. Studio reads memory state only and runs Revit actions through one ExternalEvent.
+- **Branded ribbon:** one BIMBRIDGE tab with five panels (BIMBRIDGE, Live, Actions, Model, System) and one icon language: black tiles with a colored glyph, the isometric brand mark as the Studio launcher. The launcher dot shows the state: green ready, red something waits for you, amber paused, grey no AI. Queue and Authorize show count badges; Update from ZIP moved to the System slide-out.
+- **English everywhere:** help rewritten for the new ribbon; AgentHost commands and options now have English names (`--output`, `--model`, `--pipe`, `update-package`, `generate-key`, `kernel-bench`…). The old Spanish names stay accepted as aliases.
+
 ## 1.1.1: update from the ribbon while Revit is open
 
 - Installer: updating with Revit 2025+ open no longer fails. Revit 2025–2027 run on .NET 8, which locks loaded add-in DLLs against both replacing and renaming (the old rename-aside only worked on Revit 2022–2024). A busy add-in folder is now never touched: the new version goes to a side folder (`Bimbridge.<version>`) and only the `Bimbridge.addin` manifest is pointed at it; Revit loads it on the next start, and the next install moves back to `Bimbridge\` and removes old side folders. Same for the AutoCAD bundle (`Contents.<version>`).
