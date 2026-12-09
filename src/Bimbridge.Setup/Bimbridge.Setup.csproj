@@ -35,6 +35,7 @@
     <!-- Same style and icons as the ribbon -->
     <Compile Include="..\Bimbridge.Addin\Ui\Theme.cs" Link="Shared\Theme.cs" />
     <Compile Include="..\Bimbridge.Addin\Ui\Icons.cs" Link="Shared\Icons.cs" />
+    <Compile Include="..\Bimbridge.Addin\Ui\Icons.Studio.cs" Link="Shared\Icons.Studio.cs" />
     <EmbeddedResource Include="payload.zip" LogicalName="payload.zip" Condition="Exists('payload.zip')" />
   </ItemGroup>
   <!-- The Protocol and Setup.Core DLLs are embedded in the .exe so it is a single file. -->

@@ -12,7 +12,7 @@ namespace Bimbridge.Addin.Ui
     /// Each icon is drawn on a 32×32 canvas and scaled. Straight edges fall on even coordinates so that
     /// they line up with whole pixels both at 32 px and at 16 px (scale 0.5). Brand palette: black, white, brand red and states.
     /// </summary>
-    internal static class Icons
+    internal static partial class Icons
     {
         public static ImageSource Status(Color state, int size) => Render(size, dc =>
         {
@@ -208,52 +208,10 @@ namespace Bimbridge.Addin.Ui
         /// <summary>Update: circular arrow. state 0 up to date (blue), 1 new version available (green badge), 2 restart pending (amber badge).</summary>
         public static ImageSource Update(int state, int size) => Update(state, 1, size);
 
-        /// <summary>Update transition frame (t in [0,1]): the badge appears growing from 0.85 to 1 and fading in (never from 0). t = 1 is the still icon.</summary>
-        public static ImageSource Update(int state, double t, int size) => Render(size, dc =>
-        {
-            var pen = new Pen(Theme.B(Theme.Action), 3.4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-            // ~300° arc around (15,17), radius 10
-            var g = new StreamGeometry();
-            using (var ctx = g.Open())
-            {
-                ctx.BeginFigure(new Point(24.2, 12.0), false, false);
-                ctx.ArcTo(new Point(19.0, 26.2), new Size(10, 10), 0, true, SweepDirection.Counterclockwise, true, false);
-            }
-            g.Freeze();
-            dc.DrawGeometry(null, pen, g);
-            // Arrowhead at the start of the arc
-            var head = new StreamGeometry();
-            using (var ctx = head.Open())
-            {
-                ctx.BeginFigure(new Point(26.5, 5.5), true, true);
-                ctx.LineTo(new Point(27.2, 14.5), true, false);
-                ctx.LineTo(new Point(18.6, 12.2), true, false);
-            }
-            head.Freeze();
-            dc.DrawGeometry(Theme.B(Theme.Action), null, head);
-            if (state > 0)
-            {
-                var c = state == 1 ? Theme.Green : Theme.Amber;
-                var s = 0.85 + 0.15 * t;
-                if (t < 1) { dc.PushOpacity(t); dc.PushTransform(new ScaleTransform(s, s, 24, 24)); }
-                // Badge centered on (24,24): lands on pixel (12,12) at 16 px.
-                dc.DrawEllipse(Theme.B(Theme.White), null, new Point(24, 24), 8, 8);
-                dc.DrawEllipse(Theme.B(c), null, new Point(24, 24), 6.5, 6.5);
-                var w = new Pen(Theme.B(Theme.White), 2.0) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-                if (state == 1)
-                {
-                    dc.DrawLine(w, new Point(24, 27.5), new Point(24, 20.8));
-                    dc.DrawLine(w, new Point(21.1, 23.5), new Point(24, 20.6));
-                    dc.DrawLine(w, new Point(26.9, 23.5), new Point(24, 20.6));
-                }
-                else
-                {
-                    dc.DrawLine(w, new Point(24, 20.5), new Point(24, 24.7));
-                    dc.DrawLine(w, new Point(24, 24.7), new Point(26.5, 26.1));
-                }
-                if (t < 1) { dc.Pop(); dc.Pop(); }
-            }
-        });
+        /// <summary>1.2 update tile: circular arrow on the black tile; a green dot = new version available, amber = restart pending.
+        /// t &lt; 1 draws the fading ring of the state change.</summary>
+        public static ImageSource Update(int state, double t, int size) =>
+            Tile(Glyph.Update, size, 0, state == 1 ? StateReady : state == 2 ? StatePaused : (Color?)null, t < 1 ? t : 0);
 
         // ---------------- CAD → Revit (1.1) ----------------
 

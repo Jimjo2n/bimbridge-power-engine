@@ -14,7 +14,7 @@ using Bimbridge.Setup;
 namespace Bimbridge.Addin.Ui
 {
     /// <summary>
-    /// 0.8.0: BIMBRIDGE → Developer Tools → Update from ZIP. A person presses it; the AI has no tool that reaches here.
+    /// 0.8.0: BIMBRIDGE → System (slide-out) → Update from ZIP. A person presses it; the AI has no tool that reaches here.
     /// File picker → inspection (manifest, signature, hashes, compatibility) → versions and provenance on screen → confirmation
     /// (double if unsigned) → verified staging → external process that waits for the user to close Revit.
     /// No hot reload, no closing or restarting Revit, no downloads.
