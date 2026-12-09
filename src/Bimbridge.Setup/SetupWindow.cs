@@ -36,7 +36,7 @@ namespace Bimbridge.Setup
 
         private readonly List<CheckBox> _versionChecks = new List<CheckBox>();
         private RadioButton _r, _rp, _rpw;
-        private CheckBox _claude, _codex, _removeData;
+        private CheckBox _claude, _claudeDesktop, _codex, _removeData;
         private readonly List<string> _log = new List<string>();
         private CancellationTokenSource _installationWait;
         private bool _applyingInstallation;
@@ -148,7 +148,10 @@ namespace Bimbridge.Setup
             var ais = new StackPanel();
             ais.Children.Add(Theme.Section("Which AI will you use it with?", "Check the ones you use. You can add another later by opening this installer again.", "3"));
             var claudePath = Platform.FindClaude();
-            _claude = AiOption(ais, "Claude Code", claudePath != null ? "Found. It will connect automatically." : "Not found on this computer. You can connect it later by opening this installer again.", claudePath != null, claudePath != null);
+            var desktop = ClaudeDesktop.Present(_paths);
+            // Never disabled: a CLI we could not find may still exist (other PATH, WinGet); the user decides.
+            _claude = AiOption(ais, "Claude Code", claudePath != null ? "Found. It will connect automatically." : "Not found in the usual places. Check it anyway if you use it: if it cannot connect, the exact command is shown at the end.", claudePath != null, true);
+            _claudeDesktop = AiOption(ais, "Claude Desktop", desktop ? "Found. It will be added to its configuration. Restart Claude Desktop afterwards." : "Not found. If you install it later, open this installer again.", desktop || (_installed?.ClaudeDesktop ?? false), desktop);
             _codex = AiOption(ais, "Codex", _core.CodexPresent ? "Found. It will be added to its configuration." : "Not found. If you install it later, open this installer again.", _core.CodexPresent || (_installed?.Codex ?? false), true);
             body.Children.Add(Theme.Card(ais));
 
@@ -175,7 +178,7 @@ namespace Bimbridge.Setup
             var revitOpen = Platform.RevitRunning();
 
             var levels = _r.IsChecked == true ? "R" : _rp.IsChecked == true ? "RP" : "RPW";
-            var options = new InstallOptions { Versions = versions, Levels = levels, Codex = _codex.IsChecked == true, AllowInUse = true, RequireManifest = true };
+            var options = new InstallOptions { Versions = versions, Levels = levels, Codex = _codex.IsChecked == true, ClaudeDesktop = _claudeDesktop.IsChecked == true, AllowInUse = true, RequireManifest = true };
             var before = _core.ReadInstalled();
             var wantClaude = _claude.IsChecked == true;
             using var waiting = new CancellationTokenSource();

@@ -58,16 +58,24 @@ namespace Bimbridge.Setup
         {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var candidates = new[]
             {
                 Path.Combine(home, ".local", "bin", "claude.exe"),
                 Path.Combine(appData, "npm", "claude.cmd"),
+                Path.Combine(local, "Microsoft", "WinGet", "Links", "claude.exe"),
+                Path.Combine(local, "Programs", "claude", "claude.exe"),
             }.ToList();
-            foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
+            // The inherited PATH can be stale (Explorer started before the install): also read the saved user and machine PATH.
+            var paths = (Environment.GetEnvironmentVariable("PATH") ?? "") + ";" +
+                        (Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.User) ?? "") + ";" +
+                        (Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine) ?? "");
+            foreach (var dir in paths.Split(';'))
             {
                 if (string.IsNullOrWhiteSpace(dir)) continue;
-                candidates.Add(Path.Combine(dir.Trim(), "claude.exe"));
-                candidates.Add(Path.Combine(dir.Trim(), "claude.cmd"));
+                var d = Environment.ExpandEnvironmentVariables(dir.Trim());
+                candidates.Add(Path.Combine(d, "claude.exe"));
+                candidates.Add(Path.Combine(d, "claude.cmd"));
             }
             return candidates.FirstOrDefault(File.Exists);
         }
@@ -307,7 +315,7 @@ namespace Bimbridge.Setup
                 if (!Platform.WaitForRevitExit()) return Report(paths, 2, "The wait ended with Revit still open.");
                 Platform.MigrateLegacyData(paths, Console.WriteLine);
                 using (var zip = new System.IO.Compression.ZipArchive(Platform.OpenPayload()))
-                    core.Install(zip, new InstallOptions { Versions = versions.ToList(), Levels = c.Levels ?? before?.Levels ?? "R", Codex = c.Codex || (before?.Codex ?? false), AllowInUse = true, RequireManifest = true }, Platform.ProductVersion);
+                    core.Install(zip, new InstallOptions { Versions = versions.ToList(), Levels = c.Levels ?? before?.Levels ?? "R", Codex = c.Codex || (before?.Codex ?? false), ClaudeDesktop = c.ClaudeDesktop || (before?.ClaudeDesktop ?? false), AllowInUse = true, RequireManifest = true }, Platform.ProductVersion);
                 Platform.RemoveLegacyInstall(paths, Console.WriteLine, true);
                 if (c.Claude)
                 {
@@ -356,7 +364,7 @@ namespace Bimbridge.Setup
             if (installed != null && mine <= installed && !c.AllowOlder)
                 return Report(paths, 4, "Version " + before.ProductVersion + " is already installed.");
             using (var zip = new System.IO.Compression.ZipArchive(Platform.OpenPayload()))
-                core.Install(zip, new InstallOptions { Versions = before.Versions, Levels = before.Levels ?? "R", Codex = before.Codex, AllowInUse = true, RequireManifest = true }, Platform.ProductVersion);
+                core.Install(zip, new InstallOptions { Versions = before.Versions, Levels = before.Levels ?? "R", Codex = before.Codex, ClaudeDesktop = before.ClaudeDesktop, AllowInUse = true, RequireManifest = true }, Platform.ProductVersion);
             Platform.RemoveLegacyInstall(paths, Console.WriteLine, true);
             var recycled = Platform.AfterInstall(core, paths, before);
             var msg = "Installed version " + Platform.ProductVersion + " (previously " + before.ProductVersion + ")." +

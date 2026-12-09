@@ -60,7 +60,7 @@ namespace Bimbridge.Setup
 
     public sealed class CommandLine
     {
-        public bool Quiet, Uninstall, Claude, Codex, RemoveData, Update, AllowOlder, Diagnose, ApplyPending, Restore, Replace;
+        public bool Quiet, Uninstall, Claude, ClaudeDesktop, Codex, RemoveData, Update, AllowOlder, Diagnose, ApplyPending, Restore, Replace;
         public string Levels, RestoreFrom;
         public string[] Versions;
 
@@ -83,6 +83,7 @@ namespace Bimbridge.Setup
                 else if (low == "allow-older") c.AllowOlder = true;
                 else if (low == "claude") c.Claude = true;
                 else if (low == "codex") c.Codex = true;
+                else if (low == "claude-desktop") c.ClaudeDesktop = true;
                 else if (low == "removedata") c.RemoveData = true;
                 else if (low.StartsWith("levels=")) c.Levels = low.Substring(low.IndexOf('=') + 1).ToUpperInvariant();
                 else if (low.StartsWith("revit=")) c.Versions = low.Substring(6).Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();

@@ -70,6 +70,7 @@ namespace Bimbridge.Setup
         /// <summary>R, RP or RPW.</summary>
         public string Levels = "RPW";
         public bool Codex;
+        public bool ClaudeDesktop;
         /// <summary>
         /// true (/actualizar mode): if a file is in use by Revit or by an AI conversation, it is renamed to *.viejo-*
         /// and the new one is placed next to it. Windows allows renaming a loaded .dll/.exe but not deleting it. The new version takes effect on restart.
@@ -86,6 +87,7 @@ namespace Bimbridge.Setup
         public string Levels;
         public DateTime InstalledUtc;
         public bool Codex;
+        public bool ClaudeDesktop;
         /// <summary>Version that was installed before the last update (to go back).</summary>
         public string Previous;
     }
@@ -144,6 +146,7 @@ namespace Bimbridge.Setup
                     Levels = Arg.GetString(o, "levels"),
                     Versions = Arg.GetStringList(o, "revit"),
                     Codex = Arg.GetBool(o, "codex") ?? false,
+                    ClaudeDesktop = Arg.GetBool(o, "claude_desktop") ?? false,
                     Previous = Arg.GetString(o, "previous"),
                 };
                 DateTime.TryParse(Arg.GetString(o, "installed_utc"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out info.InstalledUtc);
@@ -249,6 +252,9 @@ namespace Bimbridge.Setup
             // 4) Codex
             if (o.Codex) { RegisterCodex(); _log("Connected to Codex"); }
             else if (previous != null && previous.Codex) { UnregisterCodex(); }
+            // 4b) Claude Desktop (the app; Claude Code CLI is registered by the .exe)
+            if (o.ClaudeDesktop) { Setup.ClaudeDesktop.Register(_p, _p.BridgeExe); _log("Connected to Claude Desktop (restart Claude Desktop to load it)"); }
+            else if (previous != null && previous.ClaudeDesktop) Setup.ClaudeDesktop.Unregister(_p);
 
             // 5) Install record
             var record = new Dictionary<string, object>
@@ -257,6 +263,7 @@ namespace Bimbridge.Setup
                 ["revit"] = o.Versions.Cast<object>().ToList(),
                 ["levels"] = levels,
                 ["codex"] = o.Codex,
+                ["claude_desktop"] = o.ClaudeDesktop,
                 ["previous"] = previous == null ? null
                     : previous.ProductVersion != productVersion ? previous.ProductVersion : previous.Previous,
                 ["installed_utc"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
@@ -639,6 +646,7 @@ namespace Bimbridge.Setup
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             { throw new IOException("Could not remove the bridge: it is in use. Close the Claude or Codex conversations and try again.", ex); }
             UnregisterCodex();
+            Setup.ClaudeDesktop.Unregister(_p);
             try { File.Delete(_p.InstallRecord); } catch (Exception) { }
             if (removeData)
             {
