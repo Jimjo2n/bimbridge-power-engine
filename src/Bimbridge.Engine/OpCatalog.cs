@@ -263,7 +263,7 @@ namespace Bimbridge.Engine
             // ---- 1.1: CAD → Revit (CONVERA) ----
             I("group_edit", "Edit group members safely", true, true, new[] { "edits" }, new[] { "scope" },
               "edit members of one group without rebuilding it by hand: edits=[{id,move:[dx,dy]}|{id,delete:true}|{id,text}|{id,style}]. scope=type (default: every instance, each keeps its insertion point) or instance (only this one, as a new type). If Revit refuses to regroup, nothing changes and the members that block it are named.",
-              "{\"op\":\"group_edit\",\"ids\":\"1A08\",\"edits\":[{\"id\":9001,\"move\":[0.5,0]},{\"id\":9002,\"delete\":true}]}"),
+              "{\"op\":\"group_edit\",\"ids\":\"8100\",\"edits\":[{\"id\":9001,\"move\":[0.5,0]},{\"id\":9002,\"delete\":true}]}"),
             I("legend_create", "Create legend view", false, true, new[] { "name" }, new[] { "seed", "scale" },
               "empty legend view (Revit's API can only duplicate an existing legend: seed = a legend view, or the first one in the model).",
               "{\"op\":\"legend_create\",\"name\":\"E06 - ACCESS CONTROL LEGEND\",\"scale\":48}"),

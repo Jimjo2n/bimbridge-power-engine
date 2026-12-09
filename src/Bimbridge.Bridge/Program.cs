@@ -75,7 +75,7 @@ namespace Bimbridge.Bridge
                 .WithStdioServerTransport()
                 // Legacy (0.9.3) tool argument names are renamed before binding. Remove after 0.9.5.
                 .WithRequestFilters(f => f.AddCallToolFilter(next => (ctx, ct) => { LegacyToolArgs.Normalize(ctx.Params); return next(ctx, ct); }));
-            if (full) mcp.WithTools<RevitTools>(); else mcp.WithTools<CompactTools>().WithTools<PowerTools>();
+            if (full) mcp.WithTools<RevitTools>(); else mcp.WithTools<CompactTools>().WithTools<PowerTools>().WithTools<AcadTools>();
 
             await builder.Build().RunAsync();
         }

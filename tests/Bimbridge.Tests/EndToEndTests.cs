@@ -264,7 +264,7 @@ namespace Bimbridge.Tests
         {
             await using var c = await Connect("claude-code", "compact_profile");
             var tools = await c.ListToolsAsync();
-            Assert.Equal(new[] { "act", "commit", "exec", "plan", "power", "revit" }, tools.Select(t => t.Name).OrderBy(n => n).ToArray());
+            Assert.Equal(new[] { "acad", "act", "commit", "exec", "plan", "power", "revit" }, tools.Select(t => t.Name).OrderBy(n => n).ToArray());
             // 0.9.0: Power Engine through the same real bridge; on-demand discovery, and without authorized folders it opens no documents
             var pw = (await c.CallToolAsync("power", new Dictionary<string, object> { ["c"] = "cap grids\npdf info path=/etc/passwd" })).Content.OfType<TextContentBlock>().First().Text;
             Assert.Contains("pdf.grids", pw);
