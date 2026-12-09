@@ -69,7 +69,7 @@ namespace Bimbridge.Tests
                 }
                 foreach (var v in SetupCore.SupportedVersions)
                 {
-                    Add("addin/" + v + "/Bimbridge.addin", "<RevitAddIns/>");
+                    Add("addin/" + v + "/Bimbridge.addin", "<RevitAddIns><AddIn><Assembly>Bimbridge\\Bimbridge.Addin.dll</Assembly></AddIn></RevitAddIns>");
                     Add("addin/" + v + "/Bimbridge/Bimbridge.Addin.dll", "dll" + v);
                 }
                 Add("bridge/Bimbridge.Bridge.exe", "exe");
@@ -154,7 +154,7 @@ namespace Bimbridge.Tests
             var files = new System.Collections.Generic.Dictionary<string, string>();
             foreach (var v in SetupCore.SupportedVersions)
             {
-                files["addin/" + v + "/Bimbridge.addin"] = "<RevitAddIns/>";
+                files["addin/" + v + "/Bimbridge.addin"] = "<RevitAddIns><AddIn><Assembly>Bimbridge\\Bimbridge.Addin.dll</Assembly></AddIn></RevitAddIns>";
                 files["addin/" + v + "/Bimbridge/Bimbridge.Addin.dll"] = "dll" + v;
             }
             files["bridge/Bimbridge.Bridge.exe"] = "exe";
@@ -278,6 +278,26 @@ namespace Bimbridge.Tests
             var open = (System.Collections.Generic.List<object>)d["open_revits"];
             Assert.Single(open);
             Assert.Equal(false, ((System.Collections.Generic.Dictionary<string, object>)open[0])["matches_installed"]);
+        }
+
+        [Fact]
+        public void UpdateWhileRevitHoldsTheAddin_GoesToASideFolder_ThenBackWhenFree()
+        {
+            var core = new SetupCore(_p);
+            core.Install(Payload(), new InstallOptions { Versions = { "2025" }, Levels = "RPW", AllowInUse = true }, "0.2.0");
+            var dir = _p.AddinsDir("2025");
+            // Revit 2025 (.NET 8) holds the DLL: it can be neither replaced nor renamed
+            using (new FileStream(Path.Combine(dir, "Bimbridge", "Bimbridge.Addin.dll"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                core.Install(Payload(), new InstallOptions { Versions = { "2025" }, Levels = "RPW", AllowInUse = true }, "0.2.1");
+                Assert.True(File.Exists(Path.Combine(dir, "Bimbridge.0.2.1", "Bimbridge.Addin.dll")));
+                Assert.Equal("Bimbridge.0.2.1", AddinSlots.Active(Path.Combine(dir, "Bimbridge.addin")));
+                Assert.Equal(1, core.ReplacedInUse);
+            }
+            // Revit closed: the next install returns to Bimbridge\ and removes the side folder
+            core.Install(Payload(), new InstallOptions { Versions = { "2025" }, Levels = "RPW", AllowInUse = true }, "0.2.2");
+            Assert.Equal("Bimbridge", AddinSlots.Active(Path.Combine(dir, "Bimbridge.addin")));
+            Assert.False(Directory.Exists(Path.Combine(dir, "Bimbridge.0.2.1")));
         }
 
         [Fact]

@@ -152,16 +152,45 @@ namespace Bimbridge.Setup
                     ClaudeDesktop.RestoreEntry(u.Value, saved);
                     continue;
                 }
-                if (Directory.Exists(u.Value)) Directory.Delete(u.Value, true);
-                else if (File.Exists(u.Value)) { File.SetAttributes(u.Value, FileAttributes.Normal); File.Delete(u.Value); }
-                foreach (var kv in files.Where(x => x.Key == u.Key || x.Key.StartsWith(u.Key + "/", StringComparison.Ordinal)))
+                var mine = files.Where(x => x.Key == u.Key || x.Key.StartsWith(u.Key + "/", StringComparison.Ordinal))
+                    .ToDictionary(x => x.Key == u.Key ? u.Value : Path.Combine(u.Value, x.Key.Substring(u.Key.Length + 1).Replace('/', Path.DirectorySeparatorChar)), x => x, StringComparer.OrdinalIgnoreCase);
+                // Only what differs is touched: a file already identical to the backup is left alone, so a DLL that Revit (.NET 8)
+                // has loaded and the failed install never changed does not make the rollback fail.
+                if (Directory.Exists(u.Value))
                 {
-                    var target = kv.Key == u.Key ? u.Value : Path.Combine(u.Value, kv.Key.Substring(u.Key.Length + 1).Replace('/', Path.DirectorySeparatorChar));
-                    Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    File.Copy(Path.Combine(FilesDir(dir), kv.Key.Replace('/', Path.DirectorySeparatorChar)), target);
-                    if (!string.Equals(SetupCore.FileSha(target), kv.Value as string, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("hash mismatch after restoring: " + kv.Key);
+                    foreach (var f in Directory.GetFiles(u.Value, "*", SearchOption.AllDirectories))
+                        if (!mine.ContainsKey(f)) DeleteOrSetAside(f);
                 }
+                else if (File.Exists(u.Value) && !mine.ContainsKey(u.Value)) DeleteOrSetAside(u.Value);
+                foreach (var kv in mine)
+                {
+                    var target = kv.Key;
+                    var want = kv.Value.Value as string;
+                    if (File.Exists(target) && string.Equals(SetupCore.FileSha(target), want, StringComparison.OrdinalIgnoreCase)) continue;
+                    Directory.CreateDirectory(Path.GetDirectoryName(target));
+                    if (File.Exists(target)) DeleteOrSetAside(target);
+                    File.Copy(Path.Combine(FilesDir(dir), kv.Value.Key.Replace('/', Path.DirectorySeparatorChar)), target);
+                    if (!string.Equals(SetupCore.FileSha(target), want, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("hash mismatch after restoring: " + kv.Value.Key);
+                }
+                if (Directory.Exists(u.Value))
+                {
+                    // folders left empty (they were not in the backup) go too, deepest first
+                    foreach (var d in Directory.GetDirectories(u.Value, "*", SearchOption.AllDirectories).OrderByDescending(x => x.Length))
+                        if (!Directory.EnumerateFileSystemEntries(d).Any()) try { Directory.Delete(d); } catch (IOException) { }
+                    if (mine.Count == 0 && !Directory.EnumerateFileSystemEntries(u.Value).Any()) try { Directory.Delete(u.Value); } catch (IOException) { }
+                }
+            }
+        }
+
+        /// <summary>Deletes a file; if it is in use, renames it aside (*.old-*, removed by the next install) when Windows allows it.</summary>
+        private static void DeleteOrSetAside(string f)
+        {
+            File.SetAttributes(f, FileAttributes.Normal);
+            try { File.Delete(f); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                File.Move(f, f + Updates.LeftoverMark + DateTime.UtcNow.Ticks); // throws if it cannot even be renamed: the caller reports it
             }
         }
 

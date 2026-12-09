@@ -214,13 +214,35 @@ namespace Bimbridge.Setup
                 var entries = payload.Entries.Where(e => Norm(e).StartsWith(prefix, StringComparison.Ordinal) && e.Name.Length > 0).ToList();
                 if (entries.Count == 0) throw new InvalidOperationException("the package does not contain the add-in for Revit " + v);
                 var dest = _p.AddinsDir(v);
+                // Never write into a folder Revit has loaded: a busy Bimbridge\ gets a side folder and the manifest points to it.
+                var slot = AddinSlots.Choose(dest, productVersion);
+                ZipArchiveEntry manifestEntry = null;
                 foreach (var e in entries)
                 {
-                    var target = Path.Combine(dest, Norm(e).Substring(prefix.Length).Replace('/', Path.DirectorySeparatorChar));
+                    var rel = Norm(e).Substring(prefix.Length);
+                    if (rel == "Bimbridge.addin") { manifestEntry = e; continue; }
+                    if (rel.StartsWith(AddinSlots.Main + "/", StringComparison.Ordinal)) rel = slot + rel.Substring(AddinSlots.Main.Length);
+                    var target = Path.Combine(dest, rel.Replace('/', Path.DirectorySeparatorChar));
                     Extract(e, target, "Revit " + v);
-                    Record(Norm(e), target, manifest);
+                    Record(Norm(e), target, manifest, prefix + rel);
                 }
-                _log("Add-in installed for Revit " + v);
+                // The manifest goes last, so Revit never sees it pointing at a half-written folder.
+                if (manifestEntry != null)
+                {
+                    var target = Path.Combine(dest, "Bimbridge.addin");
+                    if (slot == AddinSlots.Main) { Extract(manifestEntry, target, "Revit " + v); Record(Norm(manifestEntry), target, manifest); }
+                    else
+                    {
+                        string xml; using (var r = new StreamReader(manifestEntry.Open())) xml = r.ReadToEnd();
+                        File.WriteAllText(target + ".nuevo", AddinSlots.Retarget(xml, slot));
+                        if (File.Exists(target)) File.Delete(target);
+                        File.Move(target + ".nuevo", target);
+                        _installed[Norm(manifestEntry)] = FileSha(target);
+                    }
+                }
+                var cleaned = AddinSlots.DeleteOldSlots(dest, slot == AddinSlots.Main ? null : slot);
+                if (slot == AddinSlots.Main) _log("Add-in installed for Revit " + v + (cleaned > 0 ? " (" + cleaned + " old folder(s) removed)" : ""));
+                else { _replacedInUse++; _log("Add-in installed for Revit " + v + " next to the one Revit has open; it loads when Revit restarts"); }
             }
             // Versions that were installed and are no longer chosen: removed.
             if (previous != null)
@@ -253,14 +275,36 @@ namespace Bimbridge.Setup
             var acad = payload.Entries.Where(e => Norm(e).StartsWith("acad/", StringComparison.Ordinal) && e.Name.Length > 0).ToList();
             if (o.AutoCad && acad.Count > 0)
             {
+                // Same rule as Revit: AutoCAD 2025+ (.NET 8) locks loaded DLLs, so a busy Contents\ gets a side folder.
+                var bundle = AutoCadSetup.BundleDir(_p);
+                var contents = AddinSlots.AnyLocked(Path.Combine(bundle, "Contents")) ? "Contents." + productVersion.Replace(' ', '-') : "Contents";
+                ZipArchiveEntry packageXml = null;
                 foreach (var e in acad)
                 {
-                    var target = AutoCadSetup.Target(_p, Norm(e));
+                    var n = Norm(e);
+                    if (n == "acad/PackageContents.xml") { packageXml = e; continue; }
+                    var rel = n.StartsWith("acad/Contents/", StringComparison.Ordinal) ? "acad/" + contents + n.Substring("acad/Contents".Length) : n;
+                    var target = AutoCadSetup.Target(_p, rel);
                     if (target == null) continue;
                     Extract(e, target, "AutoCAD (is AutoCAD open?)");
-                    Record(Norm(e), target, manifest);
+                    Record(n, target, manifest, rel);
                 }
-                _log("Add-in installed for AutoCAD (" + AutoCadSetup.BundleDir(_p) + ")");
+                if (packageXml != null)
+                {
+                    var target = Path.Combine(bundle, "PackageContents.xml");
+                    if (contents == "Contents") { Extract(packageXml, target, "AutoCAD"); Record(Norm(packageXml), target, manifest); goto acadDone; }
+                    string xml; using (var r = new StreamReader(packageXml.Open())) xml = r.ReadToEnd();
+                    if (contents != "Contents") xml = xml.Replace("./Contents/", "./" + contents + "/");
+                    File.WriteAllText(target + ".nuevo", xml);
+                    if (File.Exists(target)) File.Delete(target);
+                    File.Move(target + ".nuevo", target);
+                    _installed[Norm(packageXml)] = FileSha(target);
+                }
+                acadDone:
+                if (Directory.Exists(bundle))
+                    foreach (var d in Directory.GetDirectories(bundle, "Contents*").Where(d => !string.Equals(Path.GetFileName(d), contents, StringComparison.OrdinalIgnoreCase) && Path.GetFileName(d) != "Contents"))
+                        try { Directory.Delete(d, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                _log("Add-in installed for AutoCAD (" + bundle + ")" + (contents != "Contents" ? "; it loads when AutoCAD restarts" : ""));
             }
             else if (o.AutoCad) _log("This package has no AutoCAD add-in: skipped");
             else if (previous != null && previous.AutoCad) { AutoCadSetup.Remove(_p); _log("Add-in removed from AutoCAD"); }
@@ -370,12 +414,12 @@ namespace Bimbridge.Setup
             if (bad.Count > 0) throw new InvalidDataException("the package does not match its manifest; nothing was installed: " + string.Join("; ", bad.Take(5)) + (bad.Count > 5 ? " …" : ""));
         }
 
-        private void Record(string entry, string target, Dictionary<string, string> manifest)
+        private void Record(string entry, string target, Dictionary<string, string> manifest, string recordAs = null)
         {
             var sha = FileSha(target);
             if (manifest != null && manifest.TryGetValue(entry, out var exp) && !string.Equals(exp, sha, StringComparison.OrdinalIgnoreCase))
                 throw new IOException("after copying, " + entry + " does not match the manifest (disk or antivirus); install again");
-            _installed[entry] = sha;
+            _installed[recordAs ?? entry] = sha;
         }
 
         /// <summary>
@@ -692,6 +736,7 @@ namespace Bimbridge.Setup
             {
                 if (File.Exists(manifest)) File.Delete(manifest);
                 if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                foreach (var d in AddinSlots.Slots(dir).ToList()) Directory.Delete(d, true);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
