@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    AutoCAD add-in (1.1). Built once per version, like the Revit add-in:
+      dotnet build -c Release -p:AcadVersion=2024   (net48, AutoCAD.NET 24.3)
+      dotnet build -c Release -p:AcadVersion=2025   (net8.0-windows, AutoCAD.NET 25.0)
+      dotnet build -c Release -p:AcadVersion=2027   (net10.0-windows, AutoCAD.NET 26.0)
+    The AutoCAD.NET reference packages are used for building only (not copied, not distributed).
+    AutoCAD LT does not load .NET add-ins.
+  -->
+  <PropertyGroup>
+    <AcadVersion Condition="'$(AcadVersion)' == ''">2024</AcadVersion>
+    <TargetFramework Condition="$(AcadVersion) &lt; 2025">net48</TargetFramework>
+    <TargetFramework Condition="$(AcadVersion) &gt;= 2025">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="$(AcadVersion) &gt;= 2027">net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>Bimbridge.AcadAddin</AssemblyName>
+    <RootNamespace>Bimbridge.AcadAddin</RootNamespace>
+    <DefineConstants>$(DefineConstants);ACAD$(AcadVersion)</DefineConstants>
+    <DefineConstants Condition="$(AcadVersion) &gt;= 2025">$(DefineConstants);ACAD2025_OR_GREATER</DefineConstants>
+    <OutputPath>bin\$(Configuration)\A$(AcadVersion)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <PlatformTarget>x64</PlatformTarget>
+    <AcadRefVersion Condition="'$(AcadVersion)' == '2022'">24.1.51000</AcadRefVersion>
+    <AcadRefVersion Condition="'$(AcadVersion)' == '2023'">24.2.0</AcadRefVersion>
+    <AcadRefVersion Condition="'$(AcadVersion)' == '2024'">24.3.0</AcadRefVersion>
+    <AcadRefVersion Condition="'$(AcadVersion)' == '2025'">25.0.1</AcadRefVersion>
+    <AcadRefVersion Condition="'$(AcadVersion)' == '2026'">25.1.0</AcadRefVersion>
+    <AcadRefVersion Condition="'$(AcadVersion)' == '2027'">26.0.0</AcadRefVersion>
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AutoCAD.NET" Version="$(AcadRefVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Core" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bimbridge.Protocol\Bimbridge.Protocol.csproj" />
+    <ProjectReference Include="..\Bimbridge.Engine\Bimbridge.Engine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Same look as Revit: shared theme and icons (no Revit API inside). -->
+    <Compile Include="..\Bimbridge.Addin\Ui\Theme.cs" Link="Ui\Theme.cs" />
+    <Compile Include="..\Bimbridge.Addin\Ui\Icons.cs" Link="Ui\Icons.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="PackageContents.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

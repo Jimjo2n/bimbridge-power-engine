@@ -93,6 +93,17 @@ namespace Bimbridge.Addin.Ui
         }
     }
 
+    /// <summary>1.1 CAD → Revit panel: AutoCAD connection, marked blocks and the transfer flow.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class CadCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
+        {
+            CadWindow.Show(data.Application.MainWindowHandle);
+            return Result.Succeeded;
+        }
+    }
+
     [Transaction(TransactionMode.ReadOnly)]
     public sealed class HelpCommand : IExternalCommand
     {

@@ -209,7 +209,8 @@ namespace Bimbridge.Bridge
                      "open family=\"X\" (EditFamily → dN of the RFA) | connector name=cold system=cold|hot|sanitary|<PipeSystemType> face=elem:n " +
                      "radius=6.5mm|diameter= flow=in|out|bidirectional [dimension=radius|diameter] (creates or reconciles by name and verifies) | " +
                      "param name=X value=6.5mm|formula= [type=T|all_types=yes] [create=type|instance data_type=length] [associate=elem:CONNECTOR_RADIUS] | " +
-                     "load into=dN [overwrite=values] | save [as=path] | sync [comment=] | pdf sheet_set=\"X\"|sheets=$x [folder= name=] | close\n" +
+                     "load into=dN [overwrite=values] | save [as=path] | sync [comment=] | pdf sheet_set=\"X\"|sheets=$x [folder= name=] | close | " +
+                     "import_cad path= [link=yes units= placement=] | block_to_family (use acad to_family)\n" +
                      "Long resumable tasks (one command; the engine batches, saves and exports as barriers): task start recipe=X|file=path.cs " +
                      "[id= target= args.field=value | args={json}] [save_every=N at_end=save,pdf on_error=continue wait_s=10] | " +
                      "task resume|cancel <id> | task reconcile <id> decision=applied|not_applied [keys=a,b] | task note <id> text=")]
@@ -241,7 +242,7 @@ namespace Bimbridge.Bridge
                 switch (verb)
                 {
                     case "open": case "connector": case "param": case "load": op = Wire.OpFam; break;
-                    case "save": case "save_as": case "sync": case "pdf": case "close": op = Wire.OpDoc; break;
+                    case "save": case "save_as": case "sync": case "pdf": case "close": case "import_cad": case "block_to_family": op = Wire.OpDoc; break;
                     case "task":
                     {
                         op = Wire.OpTask;

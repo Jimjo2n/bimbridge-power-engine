@@ -543,10 +543,23 @@ namespace Bimbridge.Addin.Revit
             if (name == "quantities") return await QuantitiesCheck(request, ct).ConfigureAwait(false);
             if (name == "model_diff") return await ModelDiffCheck(request, ct).ConfigureAwait(false);
             if (name == "cad_lines") return await CadLinesCheck(request, ct).ConfigureAwait(false);
+            if (name == "cad_symbols") return await CadSymbolsCheck(request, ct).ConfigureAwait(false);
+            if (name == "xfer") return await XferCheck(request, ct).ConfigureAwait(false);
+            if (name == "xfer_units") return await XferUnitsCheck(request, ct).ConfigureAwait(false);
+            if (name == "xfer_diff") return await XferDiffCheck(request, ct).ConfigureAwait(false);
+            if (name == "group_diagnose") return await GroupDiagnoseCheck(request, ct).ConfigureAwait(false);
+            if (name == "legend_plan") return await LegendPlanCheck(request, ct).ConfigureAwait(false);
+            if (name == "sheet_print") return await SheetPrintCheck(request, ct).ConfigureAwait(false);
+            if (name == "overrides") return await OverridesCheck(request, ct).ConfigureAwait(false);
+            if (name == "pdf") return await PdfFileCheck(request).ConfigureAwait(false);
+            if (name == "delivery") return await DeliveryCheck(request, ct).ConfigureAwait(false);
+            if (name == "test_begin") return await TestBeginCheck(request, ct).ConfigureAwait(false);
+            if (name == "test_end") return await TestEndCheck(request, ct).ConfigureAwait(false);
+            if (name == "library") return await LibraryCheck(request).ConfigureAwait(false);
             if (name == "similar") return await SimilarCheck(request, ct).ConfigureAwait(false);
             if (name == "clash_resolve") return await ClashResolveCheck(request, ct).ConfigureAwait(false);
             if (name != "lighting_audit")
-                return Response.Fail(request.Id, Status.Invalid, "available checks: lighting_audit, schedule_audit, view_audit, callouts_audit, terminals_audit, equipment_audit, route_audit, groups_audit, annotations_audit, riser_geometry, copy_monitor, coverage, history, model_health, ownership, lighting_calc, quantities, model_diff, cad_lines, similar, clash_resolve");
+                return Response.Fail(request.Id, Status.Invalid, "available checks: lighting_audit, schedule_audit, view_audit, callouts_audit, terminals_audit, equipment_audit, route_audit, groups_audit, annotations_audit, riser_geometry, copy_monitor, coverage, history, model_health, ownership, lighting_calc, quantities, model_diff, cad_lines, cad_symbols, xfer, xfer_units, xfer_diff, group_diagnose, legend_plan, sheet_print, overrides, pdf, delivery, test_begin, test_end, library, similar, clash_resolve");
 
             var tagRule = LegacyAliases.Token(Arg.GetString(request.Args, "tags") ?? "one");
             if (tagRule != "one" && tagRule != "none" && tagRule != "ignore")

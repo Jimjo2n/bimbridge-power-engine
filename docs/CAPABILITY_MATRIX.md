@@ -1,4 +1,4 @@
-# Capability matrix — BIMBRIDGE 1.0.0
+# Capability matrix — BIMBRIDGE 1.1.0
 
 Generated from `src/Bimbridge.Engine/Capabilities.cs` (a test checks that it matches). *Evidence* column: what was actually checked. What is new in 0.6.0 has not yet run inside Revit: it is compiled for 2022–2027 and tested without Revit; the native test is `tools/acceptance/PROCEDURE_0.6.0.md`.
 
@@ -34,6 +34,13 @@ Generated from `src/Bimbridge.Engine/Capabilities.cs` (a test checks that it mat
 | chk lighting_calc | 1.0: lumen-method illuminance study per room (average lux, fixtures, flux), optional target compliance | yes | no | R | 2022 | compiles + tested without Revit | lumen method, not point-by-point; flux from a fixture parameter |
 | chk model_diff | 1.0: added, removed and changed elements against another open document (by UniqueId), per category | yes | no | R | 2022 | compiles + tested without Revit | model categories; 'changed' = type or location |
 | chk cad_lines | 1.0: lines of an imported/linked DWG per layer in model feet, to drive wall_create or detail_line (CAD → BIM) | yes | no | R | 2022 | compiles 2022–2027 | lines and polylines; arcs are not returned; up to 5000 |
+| chk cad_symbols / xfer / xfer_units / xfer_diff | 1.1: CAD blocks as symbols (from a DWG in Revit or from AutoCAD), mapped to families, detail components or detail groups with a preview; unit check; verification after commit | yes | no | R | 2022 | compiles + tested without Revit | the transfer itself is a normal plan (one Undo) |
+| doc import_cad | 1.1: DWG/DXF import or link with automatic retries and a full attempt record when Revit returns false | yes | no | D or W | 2022 | compiles 2022–2027 |  |
+| doc block_to_family | 1.1: one AutoCAD block's visible geometry → family plan symbol (Coarse only), model forms Medium/Fine; preview with printed size and insertion point | yes | no | D or W | 2022 | compiles + tested without Revit | plan symbol only; texts not copied |
+| plan group_edit / legend_create / legend_component | 1.1: edit a detail group safely (bisect diagnosis on failure), legends built from used types | yes | no | W | 2022 | compiles 2022–2027 |  |
+| chk group_diagnose / legend_plan / sheet_print / pdf / delivery / test_begin / test_end / library | 1.1: group failure diagnosis, legend layout, print-scale sheet QC, PDF verification, delivery status, test mode, authorized libraries | yes | no | R | 2022 | compiles + tested without Revit | sheet_print projection needs 2023+ |
+| acad ctx / q / symbols / write / exec / command / wblock | 1.1: AutoCAD through the same bridge (separate add-in, host acad) | no | no | R or W | 2022 | compiles 2022–2027 | AutoCAD 2022–2027 full (not LT) |
+| acad to_revit / to_family | 1.1: bridge orchestration AutoCAD → Revit: reads marked blocks, returns Revit preview and plan_id (or the block_to_family preview) | yes | no | R then W | 2022 | compiles 2022–2027 | nothing is created until commit / apply=true |
 | doc link_reload / link_unload | 1.0: reload or unload a Revit link by name, state re-read | yes | no | D or W | 2022 | compiles 2022–2027 |  |
 | chk similar / clash_resolve | 1.0: select similar (type or category, optional view); shortest separating move for a clash with a ready plan op | yes | no | R | 2022 | compiles + tested without Revit | clash_resolve uses bounding boxes |
 | doc open_ifc / link_pointcloud / family_create | 1.0: IFC opened with Revit's importer (then copy_from_doc); link .rcp/.rcs; RFA from a template with extrusions, optional load | yes | no | D or W | 2022 | compiles 2022–2027 | family_create: extrusions only |

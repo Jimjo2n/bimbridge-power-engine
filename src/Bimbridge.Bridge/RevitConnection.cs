@@ -63,13 +63,16 @@ namespace Bimbridge.Bridge
         /// <summary>Open Revit instances with the add-in (dead ones excluded).</summary>
         public static List<InstanceDescriptor> Instances() => InstanceDescriptor.ReadAll();
 
+        /// <summary>1.1: the same connection class serves AutoCAD (Host = "acad"): it only ever picks pipes of its own program.</summary>
+        public string Host { get; set; } = "revit";
+
         /// <summary>
         /// Switches to another open Revit: by pid, or by version ("2024"). Returns null if it was selected, or the reason.
         /// The current connection is closed; the next call connects to the selected one.
         /// </summary>
         public async Task<string> SwitchToAsync(string which, CancellationToken ct)
         {
-            var all = Instances();
+            var all = InstanceDescriptor.ReadAll(true, Host);
             InstanceDescriptor pick = null;
             if (int.TryParse(which, out var n))
                 pick = all.FirstOrDefault(d => d.Pid == n) ?? all.FirstOrDefault(d => d.RevitVersion != null && d.RevitVersion.StartsWith(which, StringComparison.Ordinal));
@@ -191,7 +194,7 @@ namespace Bimbridge.Bridge
                 else if (!string.IsNullOrEmpty(forced)) candidates.Add((forced, null));
                 else
                 {
-                    var all = InstanceDescriptor.ReadAll();
+                    var all = InstanceDescriptor.ReadAll(true, Host);
                     // Once a Revit is selected (on first connect or with ctx instancia=…), it stays FIXED.
                     // If it closed: writes fail with destino_no_disponible; reads only move to another Revit of the same version
                     // if there is exactly one, and they say so. "The most recent" is never silently picked for writing.

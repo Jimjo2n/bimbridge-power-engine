@@ -18,6 +18,8 @@ namespace Bimbridge.Protocol
         public int Protocol;
         public string StartedUtc;
         public string AddinVersion;
+        /// <summary>1.1: which program serves this pipe: "revit" (default, also for older add-ins) or "acad".</summary>
+        public string Host = "revit";
 
         public static string Directory
         {
@@ -38,6 +40,7 @@ namespace Bimbridge.Protocol
             ["protocol"] = Protocol,
             ["started_utc"] = StartedUtc,
             ["addin"] = AddinVersion,
+            ["host"] = Host ?? "revit",
         };
 
         public static InstanceDescriptor FromJson(string json)
@@ -51,6 +54,7 @@ namespace Bimbridge.Protocol
                 Protocol = (int)(Arg.GetLong(o, "protocol") ?? 0),
                 StartedUtc = Arg.GetString(o, "started_utc"),
                 AddinVersion = Arg.GetString(o, "addin"),
+                Host = Arg.GetString(o, "host") ?? "revit",
             };
         }
 
@@ -71,7 +75,8 @@ namespace Bimbridge.Protocol
         }
 
         /// <summary>Reads all descriptors. Unreadable ones or those of dead processes are deleted (pyRevit issue C7).</summary>
-        public static List<InstanceDescriptor> ReadAll(bool deleteDead = true)
+        /// <param name="host">only descriptors of this program ("revit" by default, so Revit clients never pick an AutoCAD pipe); null = all</param>
+        public static List<InstanceDescriptor> ReadAll(bool deleteDead = true, string host = "revit")
         {
             var list = new List<InstanceDescriptor>();
             if (!System.IO.Directory.Exists(Directory)) return list;
@@ -84,7 +89,7 @@ namespace Bimbridge.Protocol
                     if (deleteDead) { try { File.Delete(file); } catch (Exception) { } }
                     continue;
                 }
-                list.Add(d);
+                if (host == null || string.Equals(d.Host ?? "revit", host, StringComparison.OrdinalIgnoreCase)) list.Add(d);
             }
             list.Sort((a, b) => string.CompareOrdinal(b.StartedUtc ?? "", a.StartedUtc ?? ""));
             return list;

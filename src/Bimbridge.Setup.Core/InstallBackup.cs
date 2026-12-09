@@ -40,6 +40,9 @@ namespace Bimbridge.Setup
             yield return new KeyValuePair<string, string>("install.json", p.InstallRecord);
             yield return new KeyValuePair<string, string>("setup.exe", p.SetupCopy);
             yield return new KeyValuePair<string, string>("codex.toml", p.CodexConfig);
+            yield return new KeyValuePair<string, string>("acad/Bimbridge.bundle", AutoCadSetup.BundleDir(p));
+            var i = 0;
+            foreach (var c in ClaudeDesktop.ConfigPaths(p)) yield return new KeyValuePair<string, string>("claude_desktop/" + (i++) + ".json", c);
         }
 
         public static string Create(SetupPaths p, IEnumerable<string> versions, string reason, DateTime utcNow)
@@ -142,6 +145,13 @@ namespace Bimbridge.Setup
             {
                 // config.toml belongs to the user: only the BIMBRIDGE section is restored; changes outside it are kept.
                 if (u.Key == "codex.toml") { RestoreCodexSection(p, dir, files); continue; }
+                // Claude Desktop's file also belongs to the user: only mcpServers.bimbridge goes back.
+                if (u.Key.StartsWith("claude_desktop/", StringComparison.Ordinal))
+                {
+                    var saved = files.ContainsKey(u.Key) ? File.ReadAllText(Path.Combine(FilesDir(dir), u.Key.Replace('/', Path.DirectorySeparatorChar))) : null;
+                    ClaudeDesktop.RestoreEntry(u.Value, saved);
+                    continue;
+                }
                 if (Directory.Exists(u.Value)) Directory.Delete(u.Value, true);
                 else if (File.Exists(u.Value)) { File.SetAttributes(u.Value, FileAttributes.Normal); File.Delete(u.Value); }
                 foreach (var kv in files.Where(x => x.Key == u.Key || x.Key.StartsWith(u.Key + "/", StringComparison.Ordinal)))

@@ -255,6 +255,44 @@ namespace Bimbridge.Addin.Ui
             }
         });
 
+        // ---------------- CAD → Revit (1.1) ----------------
+
+        /// <summary>CAD block → Revit: a dashed block outline (insertion cross) and a red arrow into a solid Revit element.</summary>
+        public static ImageSource CadToRevit(int size) => Render(size, dc =>
+        {
+            var dash = new Pen(Theme.B(Theme.Slate), 2) { DashStyle = new DashStyle(new double[] { 1.5, 1 }, 0) };
+            dc.DrawRectangle(null, dash, new Rect(3, 5, 12, 12));
+            dc.DrawLine(new Pen(Theme.B(Theme.Slate), 1.6), new Point(9, 8), new Point(9, 14));
+            dc.DrawLine(new Pen(Theme.B(Theme.Slate), 1.6), new Point(6, 11), new Point(12, 11));
+            Fill(dc, Theme.Action, Rounded(16, 15, 14, 14, 3));
+            Fill(dc, Theme.White, Rounded(20, 19, 6, 6, 1));
+            var arrow = new Pen(Theme.B(Theme.Red), 2.6) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            dc.DrawLine(arrow, new Point(10, 22), new Point(14, 22));
+            dc.DrawLine(arrow, new Point(14, 22), new Point(14, 18));
+            dc.DrawLine(arrow, new Point(11, 25), new Point(14, 22));
+        });
+
+        /// <summary>Block → family symbol: block with a dynamic grip (Coarse symbol) above a family tag (Fine).</summary>
+        public static ImageSource BlockToFamily(int size) => Render(size, dc =>
+        {
+            Fill(dc, Theme.Action, Rounded(2, 2, 18, 18, 3));
+            dc.DrawEllipse(null, new Pen(Theme.B(Theme.White), 2), new Point(11, 11), 4.5, 4.5);
+            dc.DrawLine(new Pen(Theme.B(Theme.White), 2), new Point(7.8, 7.8), new Point(14.2, 14.2));
+            Fill(dc, Theme.Red, Rounded(16, 16, 6, 6, 1)); // dynamic grip
+            Fill(dc, Theme.Slate, Rounded(18, 22, 12, 8, 2));
+            Fill(dc, Theme.White, Rounded(20, 25, 8, 2, 1));
+        });
+
+        /// <summary>Sheet QC: sheet with a magnifier.</summary>
+        public static ImageSource SheetQc(int size) => Render(size, dc =>
+        {
+            Fill(dc, Theme.Action, Rounded(2, 2, 22, 28, 3));
+            Fill(dc, Theme.White, Rounded(4, 4, 18, 24, 1.5));
+            Fill(dc, Theme.Line, Rounded(6, 22, 14, 4, 1));
+            dc.DrawEllipse(Theme.B(Theme.White), new Pen(Theme.B(Theme.Red), 2.6), new Point(18, 15), 6, 6);
+            dc.DrawLine(new Pen(Theme.B(Theme.Red), 3.4) { EndLineCap = PenLineCap.Round }, new Point(22.5, 19.5), new Point(28, 25));
+        });
+
         // ---------------- utilities ----------------
 
         private static Geometry Rounded(double x, double y, double w, double h, double r)

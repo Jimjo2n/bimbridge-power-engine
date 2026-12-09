@@ -133,7 +133,7 @@ namespace Bimbridge.Addin.Revit.Writes
                 case "place_grid": PlaceGridOp(ctx, op, ids, c); break;
                 case "rebar_create": RebarCreateOp(ctx, op, c); break;
                 case "steel_connection": SteelConnectionOp(ctx, op, ids, c); break;
-                default: throw new QueryException("operation not implemented: " + op.Kind);
+                default: if (CadOp(ctx, op, ids, c)) break; throw new QueryException("operation not implemented: " + op.Kind);
             }
             c.Finish();
         }

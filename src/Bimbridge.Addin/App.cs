@@ -201,6 +201,12 @@ namespace Bimbridge.Addin
                     "Shows each change with its before and after. If something changed while it was waiting, that plan is skipped and the AI is told. Each plan is undone with one Ctrl+Z. Does not save or sync.",
                     Icons.Queue(0, 32), Icons.Queue(0, 16), anyTime: false)) as PushButton;
 
+                var cad = app.CreateRibbonPanel(TabName, "CAD → Revit");
+                cad.AddItem(Btn("BimbridgeCad", "From\nAutoCAD", typeof(CadCommand),
+                    "Bring AutoCAD blocks into Revit as families, symbols and details, with a preview first.",
+                    "Shows the connected AutoCAD, the blocks marked there with Send to Revit, and how to ask the AI for a transfer or a block → family symbol.",
+                    Icons.CadToRevit(32), Icons.CadToRevit(16)));
+
                 var sec = app.CreateRibbonPanel(TabName, "Authority");
                 Runtime.AuthorizeButton = sec.AddItem(Btn("BimbridgeAuthorize", "Authorize\ntasks", typeof(AuthorizeCommand),
                     "Review what the AI's tasks ask to do and authorize it or not.",
