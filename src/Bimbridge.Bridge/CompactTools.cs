@@ -241,7 +241,7 @@ namespace Bimbridge.Bridge
                 switch (verb)
                 {
                     case "open": case "connector": case "param": case "load": op = Wire.OpFam; break;
-                    case "save": case "save_as": case "sync": case "pdf": case "close": op = Wire.OpDoc; break;
+                    case "save": case "save_as": case "sync": case "pdf": case "close": case "import_cad": op = Wire.OpDoc; break;
                     case "task":
                     {
                         op = Wire.OpTask;

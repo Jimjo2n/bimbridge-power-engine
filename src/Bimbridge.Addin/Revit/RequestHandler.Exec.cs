@@ -1034,7 +1034,7 @@ namespace Bimbridge.Addin.Revit
 
         private static readonly string[] DocVerbs =
         {
-            "save", "save_as", "sync", "pdf", "ifc", "schedule_csv", "dwg", "nwc", "fbx", "image", "close", "verify_disk", "enable_worksharing", "relinquish", "reload_latest", "link_reload", "link_unload", "open_ifc", "link_pointcloud", "family_create",
+            "save", "save_as", "sync", "pdf", "ifc", "schedule_csv", "dwg", "nwc", "fbx", "image", "close", "verify_disk", "enable_worksharing", "relinquish", "reload_latest", "link_reload", "link_unload", "open_ifc", "link_pointcloud", "family_create", "import_cad",
         };
 
         private async Task<Response> DocOp(Session session, Request request, CancellationToken ct)
@@ -1083,6 +1083,7 @@ namespace Bimbridge.Addin.Revit
                             case "open_ifc": data = CollabOps.OpenIfc(app, a); break;
                             case "link_pointcloud": data = CollabOps.LinkPointCloud(doc, a); break;
                             case "family_create": data = CollabOps.FamilyCreate(app, doc, a, pend); break;
+                            case "import_cad": data = ImportCad.Run(doc, a); break;
                         }
                     }
                     catch (OpFail ex) { fail = ex.Message; failStatus = ex.State; }

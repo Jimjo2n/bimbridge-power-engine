@@ -143,3 +143,34 @@ namespace Bimbridge.Tests
         }
     }
 }
+
+namespace Bimbridge.Tests
+{
+    public class CadFileProbeTests
+    {
+        private static string Tmp(string ext, string content)
+        {
+            var p = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bb-probe-" + System.Guid.NewGuid().ToString("N").Substring(0, 6) + ext);
+            System.IO.File.WriteAllText(p, content);
+            return p;
+        }
+
+        [Xunit.Fact]
+        public void DxfHeaderGivesVersionUnitsAndFarFromOriginCause()
+        {
+            var dxf = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1027\n9\n$INSUNITS\n70\n4\n9\n$EXTMIN\n10\n5e10\n20\n0\n9\n$EXTMAX\n10\n5.1e10\n20\n10\n0\nENDSEC\n0\nEOF\n";
+            var r = Bimbridge.Engine.Cad.CadFileProbe.Inspect(Tmp(".dxf", dxf));
+            Xunit.Assert.Equal("2013", r["version"]);
+            Xunit.Assert.Equal("mm", r["declared_units"]);
+            Xunit.Assert.Contains((System.Collections.Generic.List<object>)r["likely_causes"], c => ((string)c).Contains("20 miles"));
+        }
+
+        [Xunit.Fact]
+        public void MinimalDxfWithoutHeaderIsNamed()
+        {
+            var r = Bimbridge.Engine.Cad.CadFileProbe.Inspect(Tmp(".dxf", "0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n"));
+            Xunit.Assert.Contains((System.Collections.Generic.List<object>)r["likely_causes"], c => ((string)c).Contains("no HEADER"));
+            Xunit.Assert.False((bool)Bimbridge.Engine.Cad.CadFileProbe.Inspect("/nope/x.dwg")["exists"]);
+        }
+    }
+}
