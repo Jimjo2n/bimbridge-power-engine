@@ -50,6 +50,7 @@
     <!-- Same look as Revit: shared theme and icons (no Revit API inside). -->
     <Compile Include="..\Bimbridge.Addin\Ui\Theme.cs" Link="Ui\Theme.cs" />
     <Compile Include="..\Bimbridge.Addin\Ui\Icons.cs" Link="Ui\Icons.cs" />
+    <Compile Include="..\Bimbridge.Addin\Ui\Icons.Studio.cs" Link="Ui\Icons.Studio.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Update="PackageContents.xml" CopyToOutputDirectory="PreserveNewest" />
