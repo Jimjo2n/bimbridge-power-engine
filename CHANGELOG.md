@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 (in progress): AutoCAD → Revit
+
+Compiled offline for Revit 2022–2027 and AutoCAD 2022–2027; nothing new has run inside Revit or AutoCAD yet.
+
+- **AutoCAD add-in** (`Bimbridge.AcadAddin`, autoloader bundle): its own pipe (host `acad`) on the same bridge; read layers, blocks, entities, scales, layouts, styles and xrefs; visible dynamic-block geometry as symbols; typed writes with preview (insert, attributes, dynamic properties, layers, move, erase, scales); C# against the AutoCAD API (query rolls back, run commits); WBLOCK with a report of what was left out. Pause is shared with Revit.
+- **`acad` MCP tool:** AutoCAD commands plus `to_revit` (marked blocks → Revit preview + plan_id) and `to_family` (one block → family plan symbol preview, `apply=true` to write).
+- **CAD → Revit in Revit:** `chk cad_symbols`, `xfer`, `xfer_units`, `xfer_diff`; saved symbol maps in `%APPDATA%\Bimbridge\maps`; alignment by point pairs or link transform; doc `import_cad` with retries and a reproducible record (R1); doc `block_to_family` (symbolic lines Coarse only, model forms Medium/Fine, replaces only its own subcategory).
+- **Groups, legends and delivery:** plan `group_edit` with bisect diagnosis (R2), `legend_create`, `legend_component`; checks `group_diagnose`, `legend_plan`, `sheet_print`, `overrides`, `pdf`, `delivery`, `test_begin`/`test_end` (test mode refuses sync), `library`.
+- **Receipts (R3):** every exec answer carries a plain receipt: rolled back complete/partial/no, whether a retry is safe, per document.
+- **Unified ribbon:** Revit gets a "CAD → Revit" panel and window; AutoCAD gets the same tab look, icons and control center (Status, Activity, Help); new drawn icons for CAD → Revit, block → family and sheet QC.
+- **Installer:** detects Claude Desktop (classic and Store) and registers the bridge there (the old installer only offered Codex when only Claude Desktop was present); detects AutoCAD and installs the bundle; both are backed up and restored like the other units. Flags `/claude-desktop`, `/autocad`.
+
 ## 1.0.0: coverage (pyRevit and Horizun parity)
 
 Compiled for Revit 2022–2027 and validated offline; nothing new has run inside Revit (1.0 ships without a native campaign, by the owner's decision).
