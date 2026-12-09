@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1: update from the ribbon while Revit is open
+
+- Installer: updating with Revit 2025+ open no longer fails. Revit 2025–2027 run on .NET 8, which locks loaded add-in DLLs against both replacing and renaming (the old rename-aside only worked on Revit 2022–2024). A busy add-in folder is now never touched: the new version goes to a side folder (`Bimbridge.<version>`) and only the `Bimbridge.addin` manifest is pointed at it; Revit loads it on the next start, and the next install moves back to `Bimbridge\` and removes old side folders. Same for the AutoCAD bundle (`Contents.<version>`).
+- Rollback only rewrites files that differ from the backup, so an untouched DLL that Revit holds no longer makes the rollback fail ("could not go back to the backup").
+
 ## 1.1.0: AutoCAD → Revit
 
 Compiled offline for Revit 2022–2027 and AutoCAD 2022–2027; nothing new has run inside Revit or AutoCAD yet.

@@ -5,7 +5,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Company>BIMBRIDGE</Company>
     <Product>BIMBRIDGE</Product>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <InformationalVersion>1.0.0</InformationalVersion>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- Issue #7: a task without await or supervision loses its exceptions; treated as a compile error. -->
