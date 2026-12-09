@@ -174,3 +174,34 @@ namespace Bimbridge.Tests
         }
     }
 }
+
+namespace Bimbridge.Tests
+{
+    public class GroupBisectTests
+    {
+        [Xunit.Fact]
+        public void FindsMemberThatFailsAlone()
+        {
+            var r = Bimbridge.Engine.Qa.GroupBisect.Find(new long[] { 1, 2, 3, 4 }, s => !s.Contains(3));
+            Xunit.Assert.False(r.Groupable);
+            Xunit.Assert.Equal(new long[] { 3 }, r.FailAlone);
+        }
+
+        [Xunit.Fact]
+        public void FindsPairThatFailsOnlyTogether()
+        {
+            // text 7 and fill 9 cannot share a group (e.g. a region whose boundary is the text's leader)
+            var r = Bimbridge.Engine.Qa.GroupBisect.Find(new long[] { 5, 7, 8, 9 }, s => !(s.Contains(7) && s.Contains(9)));
+            Xunit.Assert.Empty(r.FailAlone);
+            Xunit.Assert.Equal(new long[] { 7, 9 }, r.BlockTheRest);
+        }
+
+        [Xunit.Fact]
+        public void ExceptionsCountAsFailureAndGroupableSetsStopEarly()
+        {
+            var r = Bimbridge.Engine.Qa.GroupBisect.Find(new long[] { 1, 2 }, s => { if (s.Contains(2)) throw new System.Runtime.InteropServices.SEHException(); return true; });
+            Xunit.Assert.Equal(new long[] { 2 }, r.FailAlone);
+            Xunit.Assert.True(Bimbridge.Engine.Qa.GroupBisect.Find(new long[] { 1 }, s => true).Groupable);
+        }
+    }
+}

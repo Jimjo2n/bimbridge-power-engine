@@ -209,7 +209,7 @@ namespace Bimbridge.Addin.Revit.Writes
                     return "";
                 }
                 default:
-                    return ModelGuard(entry.Op, t) ?? ProjectGuard(entry.Op, t) ?? "";
+                    return ModelGuard(entry.Op, t) ?? ProjectGuard(entry.Op, t) ?? CadGuard(entry.Op, t) ?? "";
             }
         }
 
@@ -1034,7 +1034,7 @@ namespace Bimbridge.Addin.Revit.Writes
                 case "detail_component": return new[] { DetailComponentCreate(t) };
                 case "dimension": return new[] { DimensionCreate(t) };
                 default:
-                    var made = ModelCreate(op, t, opIndex) ?? ProjectCreate(op, t, opIndex);
+                    var made = ModelCreate(op, t, opIndex) ?? ProjectCreate(op, t, opIndex) ?? CadCreate(op, t, opIndex);
                     if (made != null) return made;
                     throw new InvalidOperationException("don't know how to create with " + op);
             }
