@@ -67,14 +67,20 @@ namespace Bimbridge.Addin.Ui
     {
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
         {
+            return Open(data.Application);
+        }
+
+        /// <summary>Also used by Studio (through its ExternalEvent, which is a valid API context).</summary>
+        internal static Result Open(UIApplication app)
+        {
             if (!Guard.Ready()) return Result.Cancelled;
-            var doc = data.Application.ActiveUIDocument?.Document;
+            var doc = app.ActiveUIDocument?.Document;
             if (doc == null) { TaskDialog.Show("BIMBRIDGE", "Open a model to see its change queue."); return Result.Cancelled; }
             var key = DocumentTracker.KeyOf(doc);
             Runtime.Plans.LoadPersisted(key);
-            new QueueWindow(data.Application, doc, Runtime.Plans.Held(key)).ShowDialog();
+            new QueueWindow(app, doc, Runtime.Plans.Held(key)).ShowDialog();
             Runtime.MarkDirty();
-            Runtime.OnIdling(data.Application);
+            Runtime.OnIdling(app);
             return Result.Succeeded;
         }
     }
@@ -140,7 +146,10 @@ namespace Bimbridge.Addin.Ui
     [Transaction(TransactionMode.ReadOnly)]
     public sealed class AuthorizeCommand : IExternalCommand
     {
-        public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
+        public Result Execute(ExternalCommandData data, ref string message, ElementSet elements) => Run();
+
+        /// <summary>Also used by Studio (through its ExternalEvent).</summary>
+        internal static Result Run()
         {
             if (!Guard.Ready()) return Result.Cancelled;
             var g = Runtime.Grants;

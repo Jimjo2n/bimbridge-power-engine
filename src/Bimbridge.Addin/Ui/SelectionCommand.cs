@@ -84,10 +84,10 @@ namespace Bimbridge.Addin.Ui
             if (Button == null) return;
             try
             {
-                Button.ItemText = "Copied\n" + count.ToString("N0", CultureInfo.InvariantCulture) + (count == 1 ? " element" : " elements");
+                Button.ItemText = "Copied " + count.ToString("N0", CultureInfo.InvariantCulture) + (count == 1 ? " element" : " elements");
                 _revert?.Stop();
                 _revert = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-                _revert.Tick += (s, e) => { _revert.Stop(); try { Button.ItemText = "Copy\nselection ID"; } catch (Exception) { } };
+                _revert.Tick += (s, e) => { _revert.Stop(); try { Button.ItemText = "Copy selection ID"; } catch (Exception) { } };
                 _revert.Start();
             }
             catch (Exception) { }

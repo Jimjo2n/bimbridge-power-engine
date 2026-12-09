@@ -18,8 +18,7 @@ namespace Bimbridge.Addin
 {
     /// <summary>
     /// Entry point that Revit loads through the Bimbridge.addin manifest.
-    /// Starts without prompts (section 5.1) and adds the "BIMBRIDGE" tab to the ribbon:
-    /// Status, Pause AI, Live/Hold mode, Queue and Help.
+    /// Starts without prompts (section 5.1), adds the "BIMBRIDGE" tab to the ribbon and registers the Studio pane.
     /// If anything fails at startup it is logged and Revit carries on normally: the MCP never stops Revit from opening.
     /// </summary>
     public sealed class App : IExternalApplication
@@ -90,6 +89,7 @@ namespace Bimbridge.Addin
                 Runtime.StartedUtc = DateTime.UtcNow;
                 Runtime.Log = Log;
                 CreateRibbon(app);
+                Ui.Studio.StudioPane.Register(app, Log);
                 app.Idling += OnIdling;
                 app.ViewActivated += OnViewActivated;
                 _tracker.DocumentHandleClosed += handle =>
@@ -149,8 +149,11 @@ namespace Bimbridge.Addin
         private const string TabName = "BIMBRIDGE";
 
         /// <summary>
-        /// Own "BIMBRIDGE" tab: Connection (Status, Pause AI), AI changes (Mode, Queue) and Help (Settings, How it works, Version).
-        /// Icons are drawn in code and refreshed on Idling according to the current state.
+        /// 1.2 ribbon: one BIMBRIDGE tab with five panels and one visual language (black tiles with a colored glyph, the
+        /// brand mark as the Studio launcher). BIMBRIDGE: the Studio launcher with the live state dot. Live: Agents, Queue,
+        /// Pause. Actions: Tools, Activity, CAD → Revit (open Studio on that page). Model: Copy ID, Mode, Authorize.
+        /// System: Version (update), Settings, Help, and Update from ZIP in the slide-out. Icons are drawn in code and
+        /// refreshed on Idling according to the current state.
         /// </summary>
         private void CreateRibbon(UIControlledApplication app)
         {
@@ -172,66 +175,84 @@ namespace Bimbridge.Addin
                     if (anyTime) d.AvailabilityClassName = always;
                     return d;
                 }
+                PushButtonData Tile(string id, string text, Type cmd, Icons.Glyph g, string tip, string longTip, bool anyTime = true)
+                    => Btn(id, text, cmd, tip, longTip, Icons.Tile(g, 32), Icons.Tile(g, 16), anyTime);
 
-                var conn = app.CreateRibbonPanel(TabName, "Connection");
-                Runtime.StatusButton = conn.AddItem(Btn("BimbridgeStatus", "Status\nno AI", typeof(StatusCommand),
-                    "See which AIs are connected, what they can do and what they did.",
-                    "Green: at least one AI is connected. Grey: waiting for Claude or Codex to connect. Red: the AI is paused.",
-                    Icons.Status(Theme.Slate, 32), Icons.Status(Theme.Slate, 16))) as PushButton;
-                Runtime.PauseButton = conn.AddItem(Btn("BimbridgePause", "Pause\nAI", typeof(PauseCommand),
-                    "Stop the AI instantly. Press it again to resume.",
-                    "While paused, Revit rejects every AI request (reads and changes). The AI is told that you paused it.",
-                    Icons.Pause(false, 32), Icons.Pause(false, 16))) as PushButton;
+                // BIMBRIDGE: the launcher.
+                var main = app.CreateRibbonPanel(TabName, "BIMBRIDGE");
+                Runtime.StudioButton = main.AddItem(Btn("BimbridgeStudio", "Studio", typeof(Ui.Studio.StudioCommand),
+                    "Open BIMBRIDGE Studio: state, agents, tools, change queue and activity in one panel.",
+                    "The dot shows the state: green ready, red something waits for you (queue or authorization), amber AI paused, grey no AI connected. " +
+                    "Studio docks inside Revit; drag it to float it or move it to another monitor.",
+                    Icons.Launcher(Theme.Slate, 32), Icons.Launcher(Theme.Slate, 16))) as PushButton;
 
-                var selection = app.CreateRibbonPanel(TabName, "Selection");
-                CopySelectionCommand.Button = selection.AddItem(Btn("BimbridgeCopySelection", "Copy\nselection ID", typeof(CopySelectionCommand),
-                    "Copy a reference to the selected elements to paste into your AI conversation.",
-                    "Select elements (for example 3 conduits and a receptacle), press this button and paste into Claude or Codex. " +
-                    "The pasted text tells the AI which elements you mean ($sel-…), so you can say \"move these\" or \"check these\" without listing ids. " +
-                    "Works in any conversation while this Revit is open.",
-                    CopySelectionCommand.Icon(32), CopySelectionCommand.Icon(16), anyTime: false)) as PushButton;
+                // Live: what is happening now.
+                var live = app.CreateRibbonPanel(TabName, "Live");
+                var liveItems = live.AddStackedItems(
+                    Tile("BimbridgeStatus", "No AI", typeof(StatusCommand), Icons.Glyph.Agents,
+                        "See which AIs are connected, what they can do and what they did.",
+                        "Green dot: at least one AI is connected. No dot: waiting for Claude or Codex to connect. Amber: the AI is paused."),
+                    Tile("BimbridgeQueue", "Queue empty", typeof(QueueCommand), Icons.Glyph.Queue,
+                        "Review, apply or discard the changes that are waiting.",
+                        "Shows each change with its before and after. If something changed while it was waiting, that plan is skipped and the AI is told. Each plan is undone with one Ctrl+Z. Does not save or sync.",
+                        anyTime: false),
+                    Tile("BimbridgePause", "Pause AI", typeof(PauseCommand), Icons.Glyph.Pause,
+                        "Stop the AI instantly. Press it again to resume.",
+                        "While paused, Revit rejects every AI request (reads and changes). The AI is told that you paused it."));
+                Runtime.StatusButton = liveItems[0] as PushButton;
+                Runtime.QueueButton = liveItems[1] as PushButton;
+                Runtime.PauseButton = liveItems[2] as PushButton;
 
-                var changes = app.CreateRibbonPanel(TabName, "AI changes");
-                Runtime.ModeButton = changes.AddItem(Btn("BimbridgeMode", "Mode\nLive", typeof(ModeCommand),
-                    "Choose whether approved changes are applied immediately or wait in the queue.",
-                    "Live (green): what you approve in the conversation is applied immediately.\nHold (amber): changes wait in the queue and the model is not touched until you apply them from Queue. Useful to keep working without interruptions.",
-                    Icons.Mode(false, 32), Icons.Mode(false, 16))) as PushButton;
-                Runtime.QueueButton = changes.AddItem(Btn("BimbridgeQueue", "Queue\nempty", typeof(QueueCommand),
-                    "Review, apply or discard the changes that are waiting.",
-                    "Shows each change with its before and after. If something changed while it was waiting, that plan is skipped and the AI is told. Each plan is undone with one Ctrl+Z. Does not save or sync.",
-                    Icons.Queue(0, 32), Icons.Queue(0, 16), anyTime: false)) as PushButton;
-
-                var cad = app.CreateRibbonPanel(TabName, "CAD → Revit");
-                cad.AddItem(Btn("BimbridgeCad", "From\nAutoCAD", typeof(CadCommand),
+                // Actions: open Studio on a page.
+                var actions = app.CreateRibbonPanel(TabName, "Actions");
+                actions.AddItem(Tile("BimbridgeTools", "Tools", typeof(Ui.Studio.StudioToolsCommand), Icons.Glyph.Tools,
+                    "Browse every typed operation BIMBRIDGE can run, by category.",
+                    "Search the operations (tags, sheets, conduit, worksets…), read what each one does and copy a ready request to paste into Claude or Codex."));
+                actions.AddItem(Tile("BimbridgeActivity", "Activity", typeof(Ui.Studio.StudioActivityCommand), Icons.Glyph.Activity,
+                    "Who did what, and how fast.",
+                    "Recent operations by agent with their result and time, running jobs and Power Engine figures."));
+                actions.AddItem(Tile("BimbridgeCad", "CAD →\nRevit", typeof(Ui.Studio.StudioCadCommand), Icons.Glyph.Cad,
                     "Bring AutoCAD blocks into Revit as families, symbols and details, with a preview first.",
-                    "Shows the connected AutoCAD, the blocks marked there with Send to Revit, and how to ask the AI for a transfer or a block → family symbol.",
-                    Icons.CadToRevit(32), Icons.CadToRevit(16)));
+                    "Shows the flow (pick, preview, map layers, create) and opens the CAD → Revit window with the connected AutoCAD and the blocks marked there with Send to Revit."));
 
-                var sec = app.CreateRibbonPanel(TabName, "Authority");
-                Runtime.AuthorizeButton = sec.AddItem(Btn("BimbridgeAuthorize", "Authorize\ntasks", typeof(AuthorizeCommand),
-                    "Review what the AI's tasks ask to do and authorize it or not.",
-                    "A task that modifies the model, saves, syncs or exports needs your permission for THAT task and THAT document, for 8 hours. " +
-                    "The AI can ask for it but cannot grant it. You can also revoke active permissions here.",
-                    Icons.Journal(32), Icons.Journal(16), anyTime: false)) as PushButton;
+                // Model: work on the current model.
+                var model = app.CreateRibbonPanel(TabName, "Model");
+                var modelItems = model.AddStackedItems(
+                    Tile("BimbridgeCopySelection", "Copy selection ID", typeof(CopySelectionCommand), Icons.Glyph.Copy,
+                        "Copy a reference to the selected elements to paste into your AI conversation.",
+                        "Select elements (for example 3 conduits and a receptacle), press this button and paste into Claude or Codex. " +
+                        "The pasted text tells the AI which elements you mean ($sel-…), so you can say \"move these\" or \"check these\" without listing ids. " +
+                        "Works in any conversation while this Revit is open.",
+                        anyTime: false),
+                    Tile("BimbridgeMode", "Mode: Live", typeof(ModeCommand), Icons.Glyph.Mode,
+                        "Choose whether approved changes are applied immediately or wait in the queue.",
+                        "Live: what you approve in the conversation is applied immediately.\nHold: changes wait in the queue and the model is not touched until you apply them from Queue. Useful to keep working without interruptions."),
+                    Tile("BimbridgeAuthorize", "Authorize", typeof(AuthorizeCommand), Icons.Glyph.Authorize,
+                        "Review what the AI's tasks ask to do and authorize it or not.",
+                        "A task that modifies the model, saves, syncs or exports needs your permission for THAT task and THAT document, for 8 hours. " +
+                        "The AI can ask for it but cannot grant it. You can also revoke active permissions here.",
+                        anyTime: false));
+                CopySelectionCommand.Button = modelItems[0] as PushButton;
+                Runtime.ModeButton = modelItems[1] as PushButton;
+                Runtime.AuthorizeButton = modelItems[2] as PushButton;
 
-                var help = app.CreateRibbonPanel(TabName, "Help");
-                help.AddItem(Btn("BimbridgeSettings", "Settings", typeof(SettingsCommand),
-                    "Pause, change mode and dynamic C# in one place, with what each one means.",
-                    "Each change applies immediately and shows on this ribbon. Allowing dynamic C# asks for confirmation. " +
-                    "Permission levels (read, plan, apply) are shown here, but can only be changed with the installer.",
-                    SettingsWindow.Icon(32), SettingsWindow.Icon(16)));
-                help.AddItem(Btn("BimbridgeHelp", "How it\nworks", typeof(HelpCommand),
-                    "Quick guide to the buttons.", "What each button does and what the AI can and cannot do.",
-                    Icons.Help(32), Icons.Help(16)));
-                UpdateService.Button = help.AddItem(Btn("BimbridgeUpdate", "Version\n" + Bimbridge.Setup.Updates.Format(UpdateService.Running), typeof(UpdateCommand),
+                // System: version, settings, help; developer tools in the slide-out.
+                var sys = app.CreateRibbonPanel(TabName, "System");
+                UpdateService.Button = sys.AddItem(Btn("BimbridgeUpdate", "Version\n" + Bimbridge.Setup.Updates.Format(UpdateService.Running), typeof(UpdateCommand),
                     "Find and install new versions without closing Revit.",
                     "Drop the new installer (.zip or .exe) in Downloads or on the Desktop: this button turns green and installs it with one click, " +
                     "with the same options. The new version takes effect when Revit restarts. You can also go back to the previous version.",
                     Icons.Update(0, 32), Icons.Update(0, 16))) as PushButton;
-
-                // 0.8.0: developer tools. Only a person presses them.
-                var dev = app.CreateRibbonPanel(TabName, "Developer Tools");
-                dev.AddItem(Btn("BimbridgeZipUpdate", "Update\nfrom ZIP", typeof(ZipUpdateCommand),
+                sys.AddStackedItems(
+                    Tile("BimbridgeSettings", "Settings", typeof(SettingsCommand), Icons.Glyph.Settings,
+                        "Pause, change mode and dynamic C# in one place, with what each one means.",
+                        "Each change applies immediately and shows on this ribbon. Allowing dynamic C# asks for confirmation. " +
+                        "Permission levels (read, plan, apply) are shown here, but can only be changed with the installer."),
+                    Tile("BimbridgeHelp", "How it works", typeof(HelpCommand), Icons.Glyph.Help,
+                        "Quick guide to the buttons.", "What each button does and what the AI can and cannot do."));
+                // Developer tools: only a person presses them.
+                sys.AddSlideOut();
+                sys.AddItem(Btn("BimbridgeZipUpdate", "Update\nfrom ZIP", typeof(ZipUpdateCommand),
                     "Install a verified BIMBRIDGE package (.zip). It is applied when Revit closes.",
                     "Opens a .zip package, checks its manifest, provenance signature, hashes and compatibility, shows the installed and the new version " +
                     "and asks for confirmation. A separate process installs it when you close Revit; BIMBRIDGE never closes or restarts Revit. " +

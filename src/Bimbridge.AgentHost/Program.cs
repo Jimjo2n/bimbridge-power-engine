@@ -10,17 +10,19 @@ namespace Bimbridge.AgentHost
 {
     /// <summary>
     /// Bimbridge.AgentHost 0.7.0-alpha3 — local orchestrator. By default it writes to the durable simulated model; with `revit` and --revit-pid it talks to a specific Revit through the typed bridge (read, trial or, with the operator's explicit authorization, persistent).
-    ///   validar   &lt;plan.json&gt;
-    ///   modelo    crear &lt;dir&gt; --clave K --huella H [--elementos Cat=N[@Nivel] ...] [--config JSON]
-    ///   modelo    compactar &lt;dir&gt;
-    ///   ejecutar  &lt;plan.json|-&gt; &lt;estado&gt; --modelo &lt;dir&gt; [--checkpoint N] [--lease-ms N]
-    ///   estado    &lt;estado&gt; [resumen|siguiente|excepciones|cambios N|fallos|informe]   (read-only, no lease)
-    ///   pausar | reanudar | cancelar &lt;estado&gt; --modelo &lt;dir&gt;
-    ///   servicio  &lt;raiz&gt; [--tuberia nombre] [--cola N] [--trabajadores N]
-    ///   cliente   &lt;tuberia&gt; '&lt;json&gt;'
-    ///   documento &lt;archivo.txt&gt; --clave K --huella H [--salida plan.json]
-    ///   escenario &lt;dir&gt; [--n 1000]
-    ///   banco-kernel [--puntos N] [--triangulos M]
+    ///   validate  &lt;plan.json&gt;
+    ///   model     create &lt;dir&gt; --key K --fingerprint H [--elements Cat=N[@Level] ...] [--config JSON]
+    ///   model     compact &lt;dir&gt;
+    ///   run       &lt;plan.json|-&gt; &lt;state&gt; --model &lt;dir&gt; [--checkpoint N] [--lease-ms N]
+    ///   status    &lt;state&gt; [summary|next|exceptions|changes N|misses|report]   (read-only, no lease)
+    ///   pause | resume | cancel &lt;state&gt; --model &lt;dir&gt;
+    ///   service   &lt;root&gt; [--pipe name] [--queue N] [--workers N]
+    ///   client    &lt;pipe&gt; '&lt;json&gt;'
+    ///   document  &lt;file.txt&gt; --key K --fingerprint H [--output plan.json]
+    ///   scenario  &lt;dir&gt; [--n 1000]
+    ///   kernel-bench [--points N] [--triangles M]
+    ///   update-package | generate-key | power-engine …
+    /// Legacy Spanish command and option names are still accepted as aliases.
     /// Exit codes: 0 all verified · 2 finished with exceptions · 3 plan in use by another process · 4 lease lost ·
     /// 5 paused/cancelled · 1 error (invalid plan, corrupt state, different document…) · 64 usage.
     /// </summary>
@@ -36,16 +38,40 @@ namespace Bimbridge.AgentHost
             }
         }
 
-        internal static string Opt(string[] a, string name, string def = null)
+        /// <summary>
+        /// English option names (1.2). The legacy Spanish names stay accepted so existing scripts keep working;
+        /// code asks with either name and both spellings are found.
+        /// </summary>
+        private static readonly Dictionary<string, string> OptionAliases = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["--salida"] = "--output", ["--rondas"] = "--rounds", ["--modelo"] = "--model", ["--tuberia"] = "--pipe",
+            ["--triangulos"] = "--triangles", ["--trabajadores"] = "--workers", ["--reglas"] = "--rules", ["--puntos"] = "--points",
+            ["--pagina"] = "--page", ["--nivel"] = "--level", ["--llamadas"] = "--calls", ["--huella"] = "--fingerprint",
+            ["--escritura"] = "--write", ["--elementos"] = "--elements", ["--ejes"] = "--grids", ["--cola"] = "--queue", ["--clave"] = "--key",
+        };
+
+        private static int IndexOfOption(string[] a, string name)
         {
             var i = Array.IndexOf(a, name);
+            if (i >= 0) return i;
+            foreach (var kv in OptionAliases)
+            {
+                if (kv.Key == name) return Array.IndexOf(a, kv.Value);
+                if (kv.Value == name) return Array.IndexOf(a, kv.Key);
+            }
+            return -1;
+        }
+
+        internal static string Opt(string[] a, string name, string def = null)
+        {
+            var i = IndexOfOption(a, name);
             return i >= 0 && i + 1 < a.Length ? a[i + 1] : def;
         }
 
         internal static List<string> Multi(string[] a, string name)
         {
             var res = new List<string>();
-            var i = Array.IndexOf(a, name);
+            var i = IndexOfOption(a, name);
             if (i < 0) return res;
             for (var k = i + 1; k < a.Length && !a[k].StartsWith("--", StringComparison.Ordinal); k++) res.Add(a[k]);
             return res;
@@ -105,6 +131,7 @@ namespace Bimbridge.AgentHost
                 case "revit":
                     if (a.Length >= 2) return RevitCli.Run(a);
                     break;
+                case "update-package":
                 case "paquete-actualizacion":
                 {
                     // 0.8.0: ZIP for "Update from ZIP". Without --clave-privada it is UNSIGNED (the user will have to confirm it explicitly).
@@ -118,6 +145,7 @@ namespace Bimbridge.AgentHost
                     Console.WriteLine(Json.Write(m));
                     return 0;
                 }
+                case "generate-key":
                 case "generar-clave":
                 {
                     // Generates an RSA-3072 key pair. The private key is saved where --salida says and NEVER goes into the repository; the public key goes into config.json (claves_actualizacion).
@@ -130,6 +158,7 @@ namespace Bimbridge.AgentHost
                 }
                 case "power-engine":
                     return PowerEngineCli(a);
+                case "kernel-bench":
                 case "banco-kernel":
                     Console.WriteLine(Json.Write(MountKernelBench.Run(int.Parse(Opt(a, "--puntos", "20000")), int.Parse(Opt(a, "--triangulos", "20000")), int.Parse(Opt(a, "--rondas", "5")))));
                     return 0;

@@ -123,6 +123,8 @@ namespace Bimbridge.Addin.Ui
 
         // ---- ribbon ----
         public static PushButton StatusButton, PauseButton, ModeButton, QueueButton;
+        /// <summary>1.2: the Studio launcher (brand mark + state dot).</summary>
+        public static PushButton StudioButton;
         private static volatile bool _dirty = true;
         private static string _lastDocKey;
         private static string _lastVisual;
@@ -249,48 +251,65 @@ namespace Bimbridge.Addin.Ui
         }
 
         // Last state drawn on each button: the image is only touched (and animated) when its own state changes. null = not painted yet.
-        private static System.Windows.Media.Color? _shownStatus;
+        private static System.Windows.Media.Color? _shownStatus, _shownLauncher;
         private static bool? _shownPaused, _shownHold;
         private static int _pending, _pendingCheckedAt;
-        private static int? _shownHeld;
+        private static int? _shownHeld, _shownPending;
 
         private static void UpdateRibbon(int sessions, bool paused, bool hold, int held)
         {
             var writes = Config.Allows('P');
+            if (StudioButton != null)
+            {
+                var c = Icons.LauncherState(paused, held + _pending, sessions);
+                if (_shownLauncher != c)
+                {
+                    RibbonMotion.Play(StudioButton, "studio|" + c, _shownLauncher != null, (t, s) => Icons.Launcher(c, s, t), s => Icons.Launcher(c, s));
+                    _shownLauncher = c;
+                }
+            }
             if (StatusButton != null)
             {
-                var c = paused ? Theme.Red : sessions > 0 ? Theme.Green : Theme.Slate;
+                System.Windows.Media.Color? dot = paused ? Icons.StatePaused : sessions > 0 ? Icons.StateReady : (System.Windows.Media.Color?)null;
+                var c = dot ?? Theme.Slate;
                 if (_shownStatus != c)
                 {
-                    var from = _shownStatus ?? c;
-                    RibbonMotion.Play(StatusButton, "status|" + from + ">" + c, _shownStatus != null, (t, s) => Icons.Status(from, c, t, s), s => Icons.Status(c, s));
+                    RibbonMotion.Play(StatusButton, "agents|" + c, _shownStatus != null && dot.HasValue, (t, s) => Icons.Tile(Icons.Glyph.Agents, s, 0, dot, t), s => Icons.Tile(Icons.Glyph.Agents, s, 0, dot));
                     _shownStatus = c;
                 }
-                StatusButton.ItemText = "Status\n" + (paused ? "paused" : sessions == 0 ? "no AI" : sessions + " AI");
+                StatusButton.ItemText = paused ? "AI paused" : sessions == 0 ? "No AI" : sessions == 1 ? "1 agent" : sessions + " agents";
             }
             if (AuthorizeButton != null)
             {
                 // The one place where the AI waits for the user: show that something is waiting.
-                AuthorizeButton.ItemText = _pending == 0 ? "Authorize\ntasks" : "Authorize\n" + _pending + " waiting";
+                if (_shownPending != _pending)
+                {
+                    var n = _pending;
+                    RibbonMotion.Play(AuthorizeButton, "authorize|" + n, _shownPending != null && n > 0, (t, s) => Icons.Tile(Icons.Glyph.Authorize, s, n), s => Icons.Tile(Icons.Glyph.Authorize, s, n));
+                    _shownPending = n;
+                }
+                AuthorizeButton.ItemText = _pending == 0 ? "Authorize" : "Authorize · " + _pending;
             }
             if (PauseButton != null)
             {
                 if (_shownPaused != paused)
                 {
-                    RibbonMotion.Play(PauseButton, "pause|" + paused, _shownPaused != null, (t, s) => Icons.Pause(paused, t, s), s => Icons.Pause(paused, s));
+                    var g = paused ? Icons.Glyph.Resume : Icons.Glyph.Pause;
+                    RibbonMotion.Play(PauseButton, "pause|" + paused, false, (t, s) => Icons.Tile(g, s), s => Icons.Tile(g, s));
                     _shownPaused = paused;
                 }
-                PauseButton.ItemText = paused ? "Resume\nAI" : "Pause\nAI";
+                PauseButton.ItemText = paused ? "Resume AI" : "Pause AI";
             }
             if (ModeButton != null)
             {
                 var effectiveHold = hold || !Config.Allows('W');
                 if (_shownHold != effectiveHold)
                 {
-                    RibbonMotion.Play(ModeButton, "mode|" + effectiveHold, _shownHold != null, (t, s) => Icons.Mode(effectiveHold, t, s), s => Icons.Mode(effectiveHold, s));
+                    System.Windows.Media.Color? dot = effectiveHold ? Icons.StatePaused : Icons.StateReady;
+                    RibbonMotion.Play(ModeButton, "mode|" + effectiveHold, _shownHold != null, (t, s) => Icons.Tile(Icons.Glyph.Mode, s, 0, dot, t), s => Icons.Tile(Icons.Glyph.Mode, s, 0, dot));
                     _shownHold = effectiveHold;
                 }
-                ModeButton.ItemText = effectiveHold ? "Mode\nHold" : "Mode\nLive";
+                ModeButton.ItemText = effectiveHold ? "Mode: Hold" : "Mode: Live";
                 ModeButton.Enabled = writes && Config.Allows('W');
             }
             if (QueueButton != null)
@@ -298,10 +317,10 @@ namespace Bimbridge.Addin.Ui
                 if (_shownHeld != held)
                 {
                     // The badge only "appears" with a new number; when the queue empties it disappears at once (exit is faster than entrance).
-                    RibbonMotion.Play(QueueButton, "queue|" + held, _shownHeld != null && held > 0, (t, s) => Icons.Queue(held, t, s), s => Icons.Queue(held, s));
+                    RibbonMotion.Play(QueueButton, "queue|" + held, _shownHeld != null && held > 0, (t, s) => Icons.Tile(Icons.Glyph.Queue, s, held), s => Icons.Tile(Icons.Glyph.Queue, s, held));
                     _shownHeld = held;
                 }
-                QueueButton.ItemText = held == 0 ? "Queue\nempty" : held == 1 ? "Queue\n1 plan" : "Queue\n" + held + " plans";
+                QueueButton.ItemText = held == 0 ? "Queue empty" : held == 1 ? "Queue · 1 plan" : "Queue · " + held + " plans";
             }
         }
     }
