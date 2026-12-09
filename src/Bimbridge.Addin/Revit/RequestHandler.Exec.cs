@@ -1066,7 +1066,10 @@ namespace Bimbridge.Addin.Revit
                         switch (verb)
                         {
                             case "save": data = DocOps.Save(app, doc, a, pend, diffs); break;
-                            case "sync":  data = DocOps.Sync(doc, a, diffs, _tracker); break;
+                            case "sync":
+                                if (Bimbridge.Engine.Cad.TestMode.Read(DocRegistry.Instance.IdOf(doc)) != null)
+                                    throw new OpFail(Status.Rejected, "a test is open on this model (chk test_begin): sync is refused until chk test_end, so test elements never reach central");
+                                data = DocOps.Sync(doc, a, diffs, _tracker); break;
                             case "pdf": data = DocOps.Pdf(doc, a, session.Sets, DocRegistry.Instance.IdOf(doc), pend, diffs); break;
                             case "ifc": data = ExportOps.Ifc(doc, a, pend, diffs); break;
                             case "schedule_csv": data = ExportOps.ScheduleCsv(doc, a, pend, diffs); break;
