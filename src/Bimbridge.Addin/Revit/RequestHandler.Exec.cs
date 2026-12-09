@@ -720,6 +720,10 @@ namespace Bimbridge.Addin.Revit
                 }
                 catch (Exception ex) { extra["error_changes"] = ex.Message; }
                 if (run) extra["changes"] = changed.Count == 0 ? (object)"none" : changed;
+                if (run || changed.Count > 0)
+                    extra["receipt"] = Bimbridge.Engine.Receipts.DocumentReceipt.Build(fail != null ? failStatus : Status.Ok, target?.Id, target?.Title,
+                        changed.Cast<Dictionary<string, object>>().Select(c => new Bimbridge.Engine.Receipts.DocumentReceipt.DocChange
+                        { Doc = (string)c["doc"], Title = (string)c["title"], Elements = (long)c["elements"], Deleted = (long)c["deleted_items"] }));
                 else if (changed.Count > 0)
                 {
                     extra["unreverted_effects"] = changed;
