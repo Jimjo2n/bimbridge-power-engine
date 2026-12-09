@@ -71,6 +71,8 @@ namespace Bimbridge.Setup
         public string Levels = "RPW";
         public bool Codex;
         public bool ClaudeDesktop;
+        /// <summary>1.1: install the AutoCAD bundle (when the package carries it).</summary>
+        public bool AutoCad;
         /// <summary>
         /// true (/actualizar mode): if a file is in use by Revit or by an AI conversation, it is renamed to *.viejo-*
         /// and the new one is placed next to it. Windows allows renaming a loaded .dll/.exe but not deleting it. The new version takes effect on restart.
@@ -88,6 +90,7 @@ namespace Bimbridge.Setup
         public DateTime InstalledUtc;
         public bool Codex;
         public bool ClaudeDesktop;
+        public bool AutoCad;
         /// <summary>Version that was installed before the last update (to go back).</summary>
         public string Previous;
     }
@@ -147,6 +150,7 @@ namespace Bimbridge.Setup
                     Versions = Arg.GetStringList(o, "revit"),
                     Codex = Arg.GetBool(o, "codex") ?? false,
                     ClaudeDesktop = Arg.GetBool(o, "claude_desktop") ?? false,
+                    AutoCad = Arg.GetBool(o, "autocad") ?? false,
                     Previous = Arg.GetString(o, "previous"),
                 };
                 DateTime.TryParse(Arg.GetString(o, "installed_utc"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out info.InstalledUtc);
@@ -245,6 +249,22 @@ namespace Bimbridge.Setup
             }
             _log("Bridge installed in " + _p.BinDir + (peFiles > 0 ? " (Power Engine: " + peFiles + " files)" : ""));
 
+            // 2b) 1.1 AutoCAD bundle (one for every AutoCAD year)
+            var acad = payload.Entries.Where(e => Norm(e).StartsWith("acad/", StringComparison.Ordinal) && e.Name.Length > 0).ToList();
+            if (o.AutoCad && acad.Count > 0)
+            {
+                foreach (var e in acad)
+                {
+                    var target = AutoCadSetup.Target(_p, Norm(e));
+                    if (target == null) continue;
+                    Extract(e, target, "AutoCAD (is AutoCAD open?)");
+                    Record(Norm(e), target, manifest);
+                }
+                _log("Add-in installed for AutoCAD (" + AutoCadSetup.BundleDir(_p) + ")");
+            }
+            else if (o.AutoCad) _log("This package has no AutoCAD add-in: skipped");
+            else if (previous != null && previous.AutoCad) { AutoCadSetup.Remove(_p); _log("Add-in removed from AutoCAD"); }
+
             // 3) Configuration: only "levels" and "enabled"; the rest is kept.
             WriteConfig(levels);
             _log("AI permissions: " + LevelsText(levels));
@@ -264,6 +284,7 @@ namespace Bimbridge.Setup
                 ["levels"] = levels,
                 ["codex"] = o.Codex,
                 ["claude_desktop"] = o.ClaudeDesktop,
+                ["autocad"] = o.AutoCad && acad.Count > 0,
                 ["previous"] = previous == null ? null
                     : previous.ProductVersion != productVersion ? previous.ProductVersion : previous.Previous,
                 ["installed_utc"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
@@ -647,6 +668,7 @@ namespace Bimbridge.Setup
             { throw new IOException("Could not remove the bridge: it is in use. Close the Claude or Codex conversations and try again.", ex); }
             UnregisterCodex();
             Setup.ClaudeDesktop.Unregister(_p);
+            AutoCadSetup.Remove(_p);
             try { File.Delete(_p.InstallRecord); } catch (Exception) { }
             if (removeData)
             {

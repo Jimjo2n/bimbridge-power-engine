@@ -110,6 +110,16 @@ foreach ($file in $required) {
   }
 }
 
+# 1.1: AutoCAD bundle (one folder for every year; PackageContents.xml picks the DLL by AutoCAD series)
+New-Item -ItemType Directory -Force "dist/acad/Contents" | Out-Null
+Copy-Item "src/Bimbridge.AcadAddin/PackageContents.xml" "dist/acad/"
+foreach ($v in 2022..2027) {
+  Run "dotnet build src/Bimbridge.AcadAddin -c Release -p:AcadVersion=$v -v q"
+  New-Item -ItemType Directory -Force "dist/acad/Contents/$v/roslyn" | Out-Null
+  Copy-Item "src/Bimbridge.AcadAddin/bin/Release/A$v/Bimbridge.*.dll" "dist/acad/Contents/$v/"
+  Copy-Item "$roslyn/*.dll" "dist/acad/Contents/$v/roslyn/"
+  Remove-Item -ErrorAction SilentlyContinue "dist/acad/Contents/$v/Bimbridge.Scripting.dll"
+}
 # Double-click installer: payload.zip (add-in + bridge) inside Bimbridge.Setup.exe
 $payload = "src/Bimbridge.Setup/payload.zip"
 if (Test-Path $payload) { Remove-Item $payload }
@@ -117,13 +127,13 @@ if (Test-Path $payload) { Remove-Item $payload }
 $ver = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
 $files = [ordered]@{}
 Push-Location dist
-Get-ChildItem -Recurse -File addin, bridge | Sort-Object FullName | ForEach-Object {
+Get-ChildItem -Recurse -File addin, acad, bridge | Sort-Object FullName | ForEach-Object {
   $rel = (Resolve-Path -Relative $_.FullName).TrimStart('.', '\').Replace('\', '/')
   $files[$rel] = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant()
 }
 Pop-Location
 @{ version = $ver; commit = $env:SourceRevisionId; status = "NATIVE_ACCEPTANCE_PENDING"; required = $required; files = $files } | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 dist/manifest.json
-Compress-Archive -Path dist/addin, dist/bridge, dist/manifest.json -DestinationPath $payload
+Compress-Archive -Path dist/addin, dist/acad, dist/bridge, dist/manifest.json -DestinationPath $payload
 $testFilter = if ($SkipBenchmarks) { " --filter 'FullyQualifiedName!~MeasurementTests&FullyQualifiedName!~Bench_'" } else { '' }
 Run "dotnet test tests/Bimbridge.Tests$testFilter -- RunConfiguration.MaxCpuCount=1 xUnit.MaxParallelThreads=1"
 Run "dotnet build src/Bimbridge.Setup -c Release -v q"

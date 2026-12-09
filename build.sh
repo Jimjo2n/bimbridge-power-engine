@@ -35,6 +35,16 @@ for v in 2022 2023 2024 2025 2026 2027; do
   # the compiler does NOT go next to the add-in: only in roslyn/ (otherwise .NET would load it in the wrong context)
   rm -f dist/addin/$v/Bimbridge/Bimbridge.Scripting.dll
 done
+# 1.1: AutoCAD bundle (one folder for every year; PackageContents.xml picks the DLL by AutoCAD series)
+mkdir -p dist/acad/Contents
+cp src/Bimbridge.AcadAddin/PackageContents.xml dist/acad/
+for v in 2022 2023 2024 2025 2026 2027; do
+  dotnet build src/Bimbridge.AcadAddin -c Release -p:AcadVersion=$v -v q
+  mkdir -p dist/acad/Contents/$v/roslyn
+  cp src/Bimbridge.AcadAddin/bin/Release/A$v/Bimbridge.*.dll dist/acad/Contents/$v/
+  cp $ROSLYN/*.dll dist/acad/Contents/$v/roslyn/
+  rm -f dist/acad/Contents/$v/Bimbridge.Scripting.dll
+done
 # Tests AFTER building the add-ins: the exec tests compile scripts against each year's add-in.
 dotnet build src/Bimbridge.Addin -c Release -p:RevitVersion=2025 -v q
 dotnet build src/Bimbridge.Addin -c Release -p:RevitVersion=2026 -v q
@@ -69,9 +79,9 @@ rm -f src/Bimbridge.Setup/payload.zip
 # manifest.json: SHA-256 of every file; the installer verifies it before and after copying (0.6.0)
 VERSION=$(sed -n 's#.*<Version>\(.*\)</Version>.*#\1#p' Directory.Build.props)
 (cd dist && { printf '{"version":"%s","archivos":{' "$VERSION"; first=1; \
-  find addin bridge -type f | LC_ALL=C sort | while read -r f; do h=$(sha256sum "$f" | cut -d' ' -f1); \
+  find addin acad bridge -type f | LC_ALL=C sort | while read -r f; do h=$(sha256sum "$f" | cut -d' ' -f1); \
     if [ $first = 1 ]; then first=0; else printf ','; fi; printf '"%s":"%s"' "$f" "$h"; done; printf '}}'; } > manifest.json)
-(cd dist && zip -qr ../src/Bimbridge.Setup/payload.zip addin bridge manifest.json)
+(cd dist && zip -qr ../src/Bimbridge.Setup/payload.zip addin acad bridge manifest.json)
 dotnet build src/Bimbridge.Setup -c Release -v q
 cp src/Bimbridge.Setup/bin/Release/net48/Bimbridge.Setup.exe dist/
 echo "Installer: dist/Bimbridge.Setup.exe"

@@ -40,6 +40,7 @@ namespace Bimbridge.Setup
             yield return new KeyValuePair<string, string>("install.json", p.InstallRecord);
             yield return new KeyValuePair<string, string>("setup.exe", p.SetupCopy);
             yield return new KeyValuePair<string, string>("codex.toml", p.CodexConfig);
+            yield return new KeyValuePair<string, string>("acad/Bimbridge.bundle", AutoCadSetup.BundleDir(p));
             var i = 0;
             foreach (var c in ClaudeDesktop.ConfigPaths(p)) yield return new KeyValuePair<string, string>("claude_desktop/" + (i++) + ".json", c);
         }

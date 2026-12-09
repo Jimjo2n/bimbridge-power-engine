@@ -315,7 +315,7 @@ namespace Bimbridge.Setup
                 if (!Platform.WaitForRevitExit()) return Report(paths, 2, "The wait ended with Revit still open.");
                 Platform.MigrateLegacyData(paths, Console.WriteLine);
                 using (var zip = new System.IO.Compression.ZipArchive(Platform.OpenPayload()))
-                    core.Install(zip, new InstallOptions { Versions = versions.ToList(), Levels = c.Levels ?? before?.Levels ?? "R", Codex = c.Codex || (before?.Codex ?? false), ClaudeDesktop = c.ClaudeDesktop || (before?.ClaudeDesktop ?? false), AllowInUse = true, RequireManifest = true }, Platform.ProductVersion);
+                    core.Install(zip, new InstallOptions { Versions = versions.ToList(), Levels = c.Levels ?? before?.Levels ?? "R", Codex = c.Codex || (before?.Codex ?? false), ClaudeDesktop = c.ClaudeDesktop || (before?.ClaudeDesktop ?? false), AutoCad = c.AutoCad || (before?.AutoCad ?? false), AllowInUse = true, RequireManifest = true }, Platform.ProductVersion);
                 Platform.RemoveLegacyInstall(paths, Console.WriteLine, true);
                 if (c.Claude)
                 {
@@ -364,7 +364,7 @@ namespace Bimbridge.Setup
             if (installed != null && mine <= installed && !c.AllowOlder)
                 return Report(paths, 4, "Version " + before.ProductVersion + " is already installed.");
             using (var zip = new System.IO.Compression.ZipArchive(Platform.OpenPayload()))
-                core.Install(zip, new InstallOptions { Versions = before.Versions, Levels = before.Levels ?? "R", Codex = before.Codex, ClaudeDesktop = before.ClaudeDesktop, AllowInUse = true, RequireManifest = true }, Platform.ProductVersion);
+                core.Install(zip, new InstallOptions { Versions = before.Versions, Levels = before.Levels ?? "R", Codex = before.Codex, ClaudeDesktop = before.ClaudeDesktop, AutoCad = before.AutoCad, AllowInUse = true, RequireManifest = true }, Platform.ProductVersion);
             Platform.RemoveLegacyInstall(paths, Console.WriteLine, true);
             var recycled = Platform.AfterInstall(core, paths, before);
             var msg = "Installed version " + Platform.ProductVersion + " (previously " + before.ProductVersion + ")." +
