@@ -51,20 +51,20 @@ namespace Bimbridge.AcadAddin
                 var ribbon = ComponentManager.Ribbon;
                 foreach (var t in ribbon.Tabs) if (t.Id == "BIMBRIDGE") return;
                 var tab = new RibbonTab { Title = "BIMBRIDGE", Id = "BIMBRIDGE" };
-                _status = Big("Estado", "Centro de control: conexión con la IA, actividad y ajustes", Icons.Status(Theme.Green, 32), Icons.Status(Theme.Green, 16), () => ShowCenter("status"));
-                _pause = Big("Pausar IA", "Detiene la IA en AutoCAD y en Revit (un clic)", Icons.Pause(false, 32), Icons.Pause(false, 16), TogglePause);
-                _cs = Big("C# permitido", "Bloquea o permite que la IA ejecute código C# dinámico", Icons.Mode(false, 32), Icons.Mode(false, 16), ToggleCsLock);
-                tab.Panels.Add(Panel("Agente", _status, _pause, _cs));
+                _status = Big("Status", "Control center: AI connection, activity and settings", Icons.Status(Theme.Green, 32), Icons.Status(Theme.Green, 16), () => ShowCenter("status"));
+                _pause = Big("Pause AI", "Stops the AI in AutoCAD and in Revit (one click)", Icons.Pause(false, 32), Icons.Pause(false, 16), TogglePause);
+                _cs = Big("C# allowed", "Blocks or allows the AI running dynamic C# code", Icons.Mode(false, 32), Icons.Mode(false, 16), ToggleCsLock);
+                tab.Panels.Add(Panel("Connection", _status, _pause, _cs));
 
-                _send = Big("Enviar a Revit", "Marca los bloques seleccionados para que la IA los pase a Revit (vista previa primero)", Icons.CadToRevit(32), Icons.CadToRevit(16),
+                _send = Big("Send to\nRevit", "Marks the selected blocks so the AI brings them into Revit (preview first)", Icons.CadToRevit(32), Icons.CadToRevit(16),
                     () => Run("BIMBRIDGE_MARCAR "));
-                var fam = Big("Bloque → familia", "Marca un bloque para convertir su geometría visible en símbolo 2D de familia (Coarse) con vista previa", Icons.BlockToFamily(32), Icons.BlockToFamily(16),
+                var fam = Big("Block →\nfamily", "Marks one block to turn its visible geometry into a family plan symbol (Coarse), with a preview", Icons.BlockToFamily(32), Icons.BlockToFamily(16),
                     () => Run("BIMBRIDGE_MARCAR "));
                 tab.Panels.Add(Panel("CAD → Revit", _send, fam));
 
-                var journal = Big("Registro", "Abre el registro de cambios hechos por la IA en este dibujo", Icons.Journal(32), Icons.Journal(16), () => ShowCenter("activity"));
-                var help = Big("Ayuda", "Qué puede hacer la IA en AutoCAD y cómo pedirlo", Icons.Help(32), Icons.Help(16), () => ShowCenter("help"));
-                tab.Panels.Add(Panel("Información", journal, help));
+                var journal = Big("Activity", "What the AI did in this AutoCAD", Icons.Journal(32), Icons.Journal(16), () => ShowCenter("activity"));
+                var help = Big("How it\nworks", "What the AI can do in AutoCAD and how to ask", Icons.Help(32), Icons.Help(16), () => ShowCenter("help"));
+                tab.Panels.Add(Panel("Help", journal, help));
                 ribbon.Tabs.Add(tab);
                 Refresh();
                 var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -117,14 +117,14 @@ namespace Bimbridge.AcadAddin
             var connected = AcadApp.Sessions?.Count > 0;
             var state = paused ? Theme.Red : connected ? Theme.Green : Theme.Slate;
             _status.LargeImage = Icons.Status(state, 32); _status.Image = Icons.Status(state, 16);
-            _pause.Text = paused ? "Reanudar IA" : "Pausar IA";
+            _pause.Text = paused ? "Resume\nAI" : "Pause\nAI";
             _pause.LargeImage = Icons.Pause(paused, 32); _pause.Image = Icons.Pause(paused, 16);
             var blocked = AcadApp.Config.BlockDynamicCode;
-            _cs.Text = blocked ? "C# bloqueado" : "C# permitido";
+            _cs.Text = blocked ? "C#\nblocked" : "C#\nallowed";
             _cs.LargeImage = Icons.Mode(blocked, 32); _cs.Image = Icons.Mode(blocked, 16);
             var doc = AcApp.DocumentManager.MdiActiveDocument;
             var n = doc == null ? 0 : AcadMarks.Count(doc.Name);
-            _send.Text = n > 0 ? "Enviar a Revit (" + n + ")" : "Enviar a Revit";
+            _send.Text = n > 0 ? "Send to\nRevit (" + n + ")" : "Send to\nRevit";
             _center?.Refresh();
         }
 
