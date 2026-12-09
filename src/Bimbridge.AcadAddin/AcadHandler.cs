@@ -45,7 +45,7 @@ namespace Bimbridge.AcadAddin
                 if (_pause.On) return Response.Fail(request.Id, Status.Rejected, "the user paused the AI in AutoCAD and Revit (BIMBRIDGE ribbon): nothing was done");
                 var a = request.Args;
                 var op = request.Op;
-                var writes = op == "write" && !(Arg.GetBool(a, "preview") ?? true) || op == "exec" && Arg.GetString(a, "mode") == "write" || op == "command" || op == "wblock";
+                var writes = op == "write" && !(Arg.GetBool(a, "preview") ?? true) || op == "exec" && Arg.GetString(a, "mode") == "run" || op == "command" || op == "wblock";
                 if (writes && !_config.Allows('W')) return Response.Fail(request.Id, Status.Rejected, "this AutoCAD only allows reading through BIMBRIDGE (levels " + _config.Levels + ")");
                 if (op == "exec" && (_config.BlockDynamicCode || !_config.AllowsExec(writes)))
                     return Response.Fail(request.Id, Status.Rejected, "C# injection is blocked on this PC (BIMBRIDGE ribbon › Block C#) or not allowed by the configuration");

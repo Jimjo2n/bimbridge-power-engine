@@ -79,6 +79,12 @@ namespace Bimbridge.Protocol
                     if (TaskWrites.Contains(t)) return Kind.Write;
                     error = "task: action '" + t + "' does not exist (" + string.Join(", ", TaskReads.Concat(TaskWrites)) + ")";
                     return Kind.Invalid;
+                // 1.1 AutoCAD ops (host "acad"): write applies only with preview=false; command and wblock always change something.
+                case "write":
+                    return Arg.GetBool(args, "preview") == false ? Kind.Write : Kind.Read;
+                case "command":
+                case "wblock":
+                    return Kind.Write;
                 default:
                     return Kind.Read;
             }

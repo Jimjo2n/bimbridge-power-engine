@@ -34,7 +34,7 @@ public static class BimbridgeAcadScript { public static object Run(Document Doc,
         {
             var code = Arg.GetString(a, "code") ?? throw new ArgumentException("exec: code=");
             var mode = (Arg.GetString(a, "mode") ?? "query").ToLowerInvariant();
-            if (mode != "query" && mode != "write") throw new ArgumentException("exec: mode=query (always rolled back) or write");
+            if (mode != "query" && mode != "run") throw new ArgumentException("exec: mode=query (always rolled back) or run (commits)");
             var body = code.Contains("return ") ? code : code + "\nreturn null;";
             var src = Template.Replace("%BODY%", body);
             var key = Hash(src);
@@ -56,11 +56,11 @@ public static class BimbridgeAcadScript { public static object Run(Document Doc,
             {
                 try { result = run.Invoke(null, new object[] { doc, db, doc.Editor, tr }); }
                 catch (TargetInvocationException ex) { tr.Abort(); throw new ArgumentException("exec: the script failed and was rolled back: " + ex.InnerException?.GetType().Name + ": " + ex.InnerException?.Message); }
-                if (mode == "write") tr.Commit(); else tr.Abort();
+                if (mode == "run") tr.Commit(); else tr.Abort();
             }
             return new Dictionary<string, object>
             {
-                ["mode"] = mode, ["applied"] = mode == "write", ["result"] = Plain(result), ["compile_ms"] = compileMs,
+                ["mode"] = mode, ["applied"] = mode == "run", ["result"] = Plain(result), ["compile_ms"] = compileMs,
                 ["total_ms"] = sw.ElapsedMilliseconds, ["warnings"] = diags.Cast<object>().ToList(),
             };
         }
