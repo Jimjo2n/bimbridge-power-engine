@@ -64,5 +64,33 @@ namespace Bimbridge.Tests
             Assert.Throws<ArgumentException>(() => BlockSymbol.Build(s, Mm, "insert", null, new HashSet<string> { "NOPE" }));
             Assert.Throws<ArgumentException>(() => BlockSymbol.Build(s, Mm, "point"));
         }
+    
+        [Fact]
+        public void OverlappingAndDuplicateCurvesAreMerged_SoRevitDoesNotWarn()
+        {
+            var s = Fixture();
+            s.Curves.Add(new CadCurve { Kind = "line", Points = new double[] { 100, 0, 400, 0 }, Layer = "E-LITE" });   // inside the bottom edge
+            s.Curves.Add(new CadCurve { Kind = "line", Points = new double[] { 600, 300, 900, 300 }, Layer = "E-LITE" }); // extends the top edge, reversed direction elsewhere
+            s.Curves.Add(new CadCurve { Kind = "circle", Center = new double[] { 300, 150 }, Radius = 100 });           // same circle twice
+            var r = BlockSymbol.Build(s, Mm, "insert");
+            Assert.Equal(4, r.Prims.Count(p => p.Kind == "line"));
+            Assert.Equal(1, r.Prims.Count(p => p.Kind == "circle"));
+            var top = r.Prims.Single(p => p.Kind == "line" && Math.Abs(p.Y1 - 300 * Mm) < 1e-9 && Math.Abs(p.Y2 - 300 * Mm) < 1e-9);
+            Assert.Equal(900 * Mm, Math.Max(top.X1, top.X2), 6);
+            Assert.Contains(r.Warnings, w => w.Contains("merged"));
+        }
+
+        [Fact]
+        public void ParallelButSeparateLinesAreKept()
+        {
+            var prims = new List<BlockSymbol.Prim>
+            {
+                new BlockSymbol.Prim { Kind = "line", X1 = 0, Y1 = 0, X2 = 1, Y2 = 0 },
+                new BlockSymbol.Prim { Kind = "line", X1 = 0, Y1 = 0.01, X2 = 1, Y2 = 0.01 },
+                new BlockSymbol.Prim { Kind = "line", X1 = 2, Y1 = 0, X2 = 3, Y2 = 0 }, // collinear with a gap
+            };
+            Assert.Equal(0, BlockSymbol.MergeOverlaps(prims));
+            Assert.Equal(3, prims.Count);
+        }
     }
 }
