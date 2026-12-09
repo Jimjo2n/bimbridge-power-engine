@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.2: no warning dialogs while the AI builds families
+## 1.2.1: no warning dialogs while the AI builds families
 
 - Revit no longer stops BIMBRIDGE work with warning dialogs such as "Highlighted lines overlap. Lines may not form closed loops." While BIMBRIDGE work runs, warnings from transactions without BIMBRIDGE's failure log (family documents, `exec tx=none`, EditFamily/LoadFamily) are deleted and returned in the response as `warnings_silenced`. Errors are never silenced. Outside BIMBRIDGE work Revit behaves as before.
 - `block_to_family` merges collinear overlapping segments and drops repeated arcs and circles before drawing, so the symbol does not create overlapping lines in the first place.

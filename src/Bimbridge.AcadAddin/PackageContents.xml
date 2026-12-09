@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Autoloader bundle: %APPDATA%\Autodesk\ApplicationPlugins\Bimbridge.bundle\PackageContents.xml -->
 <ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" Name="BIMBRIDGE - Power Engine" Description="BIMBRIDGE connection between AI agents, AutoCAD and Revit"
-  AppVersion="1.1.2" Author="BIMBRIDGE" ProductType="Application" ProductCode="{6E2B7C55-3B4D-4E8F-9A61-B1B2C3D4E511}" UpgradeCode="{6E2B7C55-3B4D-4E8F-9A61-B1B2C3D4E512}">
+  AppVersion="1.2.1" Author="BIMBRIDGE" ProductType="Application" ProductCode="{6E2B7C55-3B4D-4E8F-9A61-B1B2C3D4E511}" UpgradeCode="{6E2B7C55-3B4D-4E8F-9A61-B1B2C3D4E512}">
   <CompanyDetails Name="BIMBRIDGE" />
   <Components Description="AutoCAD 2022">
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.1" SeriesMax="R24.1" />
