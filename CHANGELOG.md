@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (in progress): AutoCAD → Revit
+## 1.1.0: AutoCAD → Revit
 
 Compiled offline for Revit 2022–2027 and AutoCAD 2022–2027; nothing new has run inside Revit or AutoCAD yet.
 
