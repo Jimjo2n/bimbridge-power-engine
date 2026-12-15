@@ -8,11 +8,11 @@ using Xunit;
 
 namespace Bimbridge.Tests
 {
-    /// <summary>CAD → Revit transfer logic (CONVERA cases), without Revit or AutoCAD.</summary>
+    /// <summary>CAD → Revit transfer logic (field report cases), without Revit or AutoCAD.</summary>
     public class CadTransferTests
     {
         [Fact]
-        public void UnitsCheck_ConveraDeclaredMmButGeometryInMetres()
+        public void UnitsCheck_FieldReportDeclaredMmButGeometryInMetres()
         {
             // a 60 m floor drawn in metres, file says mm → 0.06 m across if believed
             var r = CadUnits.Check("mm", 60);
@@ -79,7 +79,7 @@ namespace Bimbridge.Tests
         }
 
         [Fact]
-        public void Planner_ConveraInsertionFarFromSymbolUsesVisibleCenter()
+        public void Planner_FieldReportInsertionFarFromSymbolUsesVisibleCenter()
         {
             var map = Map("{\"rules\":[{\"block\":\"CAM\",\"to\":\"detail_component\",\"type\":\"Security: Camera\"}]}");
             var s = Sym("CAM", 0, 0, box: new[] { 9.0, 9, 11, 11 });  // visible symbol 10 ft away from the insertion point

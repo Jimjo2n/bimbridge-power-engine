@@ -528,6 +528,7 @@ namespace Bimbridge.Addin.Revit
                 Dictionary<string, object> data = null;
                 string fail = null, failStatus = Status.Error;
                 var failures = new FailureLog { DeleteWarnings = !(Arg.GetString(a, "warnings") == "leave") };
+                var execWarnSeq = SilencedWarnings.Seq;
                 var revBefore = new Dictionary<string, long>();
                 var txStates = new Dictionary<string, object>();
                 List<string> serErrors = null;
@@ -720,6 +721,8 @@ namespace Bimbridge.Addin.Revit
                 }
                 catch (Exception ex) { extra["error_changes"] = ex.Message; }
                 if (run) extra["changes"] = changed.Count == 0 ? (object)"none" : changed;
+                var silencedExec = SilencedWarnings.Since(execWarnSeq);
+                if (silencedExec.Count > 0) extra["warnings_silenced"] = silencedExec; // own transactions (tx=none, EditFamily) had no FailureLog
                 if (run || changed.Count > 0)
                     extra["receipt"] = Bimbridge.Engine.Receipts.DocumentReceipt.Build(fail != null ? failStatus : Status.Ok, target?.Id, target?.Title,
                         changed.Cast<Dictionary<string, object>>().Select(c => new Bimbridge.Engine.Receipts.DocumentReceipt.DocChange
@@ -1059,6 +1062,7 @@ namespace Bimbridge.Addin.Revit
                 var r = await RunMain((app, watch, budget) =>
                 {
                     job.Phase = "in Revit: " + verb;
+                    var warnSeq = SilencedWarnings.Seq;
                     var doc = DocTarget.Resolve(app, out var docErr);
                     if (doc == null) { fail = docErr; failStatus = Status.TargetUnavailable; return true; }
                     try
@@ -1089,6 +1093,8 @@ namespace Bimbridge.Addin.Revit
                             case "import_cad": data = ImportCad.Run(doc, a); break;
                             case "block_to_family": data = BlockToFamily.Run(app, doc, a, pend); break;
                         }
+                        var silenced = SilencedWarnings.Since(warnSeq);
+                        if (data != null && silenced.Count > 0) data["warnings_silenced"] = silenced;
                     }
                     catch (OpFail ex) { fail = ex.Message; failStatus = ex.State; }
                     catch (Exception ex) when (!(ex is OutOfMemoryException)) { fail = ex.GetType().Name + ": " + ex.Message; failStatus = Status.Error; }

@@ -9,7 +9,7 @@ using Bimbridge.Protocol;
 
 namespace Bimbridge.Addin.Revit.Writes
 {
-    /// <summary>1.1 (CONVERA): safe group editing and native legends. Validated here against the model; applied in PlanApplier.Cad.</summary>
+    /// <summary>1.1 (field report): safe group editing and native legends. Validated here against the model; applied in PlanApplier.Cad.</summary>
     internal static partial class PlanBuilder
     {
         private static bool CadOp(BuildContext ctx, OpSpec op, IList<long> ids, Collector c)

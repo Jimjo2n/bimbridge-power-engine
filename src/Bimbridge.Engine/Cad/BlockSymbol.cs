@@ -110,10 +110,57 @@ namespace Bimbridge.Engine.Cad
                     }
                 }
             }
+            var merged = MergeOverlaps(res.Prims);
+            if (merged > 0) res.Warnings.Add(merged + " duplicate or overlapping curve(s) merged (Revit would warn that the lines overlap)");
             if (skipped > 0) res.Warnings.Add(skipped + " curve(s) shorter than Revit's minimum (~1/32\") were left out");
             if (s.Texts.Count > 0) res.Warnings.Add(s.Texts.Count + " text(s) in the block are not copied (use a label in the family for parameter-driven text)");
             if (res.Prims.Count > 2000) throw new ArgumentException("block_to_family: " + res.Prims.Count + " curves is too many for a symbol (max 2000); filter layers=");
             return res;
+        }
+
+        /// <summary>
+        /// Overlapping symbolic lines make Revit open "Highlighted lines overlap": collinear segments that touch or overlap become one,
+        /// and repeated arcs/circles are dropped. Returns how many curves were removed.
+        /// </summary>
+        public static int MergeOverlaps(List<Prim> prims, double tol = 1e-6)
+        {
+            var before = prims.Count;
+            var lines = prims.Where(p => p.Kind == "line").ToList();
+            var others = prims.Where(p => p.Kind != "line").GroupBy(p => p.Kind + "|" + Math.Round(p.Cx / tol) + "|" + Math.Round(p.Cy / tol) + "|" + Math.Round(p.R / tol)
+                + (p.Kind == "arc" ? "|" + Math.Round(p.A0, 6) + "|" + Math.Round(p.A1, 6) : "")).Select(g => g.First()).ToList();
+            var outLines = new List<Prim>();
+            // group by the carrier line: direction (folded to one half-plane) and signed distance from the origin
+            foreach (var g in lines.GroupBy(l =>
+            {
+                double dx = l.X2 - l.X1, dy = l.Y2 - l.Y1, len = Math.Sqrt(dx * dx + dy * dy);
+                dx /= len; dy /= len;
+                if (dx < -tol || Math.Abs(dx) <= tol && dy < 0) { dx = -dx; dy = -dy; }
+                var d = l.X1 * dy - l.Y1 * dx;
+                return (Math.Round(dx / 1e-9) + 0.0) + "|" + (Math.Round(dy / 1e-9) + 0.0) + "|" + (Math.Round(d / tol) + 0.0); // + 0.0 turns -0 into 0
+            }))
+            {
+                var f = g.First();
+                double ux = f.X2 - f.X1, uy = f.Y2 - f.Y1, ul = Math.Sqrt(ux * ux + uy * uy);
+                ux /= ul; uy /= ul;
+                double ox = f.X1, oy = f.Y1;
+                var spans = g.Select(l =>
+                {
+                    double t1 = (l.X1 - ox) * ux + (l.Y1 - oy) * uy, t2 = (l.X2 - ox) * ux + (l.Y2 - oy) * uy;
+                    return (a: Math.Min(t1, t2), b: Math.Max(t1, t2), layer: l.Layer);
+                }).OrderBy(x => x.a).ToList();
+                var cur = spans[0];
+                foreach (var sp in spans.Skip(1))
+                {
+                    if (sp.a <= cur.b + tol) { if (sp.b > cur.b) cur.b = sp.b; continue; }
+                    outLines.Add(new Prim { Kind = "line", X1 = ox + ux * cur.a, Y1 = oy + uy * cur.a, X2 = ox + ux * cur.b, Y2 = oy + uy * cur.b, Layer = cur.layer });
+                    cur = sp;
+                }
+                outLines.Add(new Prim { Kind = "line", X1 = ox + ux * cur.a, Y1 = oy + uy * cur.a, X2 = ox + ux * cur.b, Y2 = oy + uy * cur.b, Layer = cur.layer });
+            }
+            prims.Clear();
+            prims.AddRange(outLines);
+            prims.AddRange(others);
+            return before - prims.Count;
         }
 
         private static double R(double v) => Math.Round(v, 4);

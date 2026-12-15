@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Bimbridge.Assistant</AssemblyName>
+    <RootNamespace>Bimbridge.Assistant</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bimbridge.Engine\Bimbridge.Engine.csproj" />
+    <ProjectReference Include="..\Bimbridge.Protocol\Bimbridge.Protocol.csproj" />
+    <ProjectReference Include="..\Bimbridge.Bridge\Bimbridge.Bridge.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.21.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
+  </ItemGroup>
+</Project>

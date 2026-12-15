@@ -63,6 +63,7 @@ namespace Bimbridge.AcadAddin
                         case "write": return AcadWrite.Apply(doc, a);
                         case "exec": return AcadExec.Run(doc, a);
                         case "wblock": return AcadWrite.Wblock(doc, a);
+                        case Wire.OpVolta: return AcadVolta.Run(doc, a);
                         case "command":
                         {
                             var text = Arg.GetString(a, "text") ?? throw new ArgumentException("command: text=");

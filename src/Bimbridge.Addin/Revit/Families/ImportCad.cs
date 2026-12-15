@@ -10,7 +10,7 @@ using Bimbridge.Protocol;
 namespace Bimbridge.Addin.Revit.Families
 {
     /// <summary>
-    /// R1 / CONVERA 5: doc action=import_cad. Imports (or links) a DWG/DXF as one vector unit and always returns a reproducible
+    /// R1 / Field report 5: doc action=import_cad. Imports (or links) a DWG/DXF as one vector unit and always returns a reproducible
     /// record: the file description, every attempt with its exact options and result, and Revit's failure messages when there are
     /// any. When Revit only returns false, the known causes are retried automatically (placement center, explicit units) and the
     /// attempt that worked is named.

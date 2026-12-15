@@ -39,6 +39,8 @@ namespace Bimbridge.Protocol
         public const string OpDoc = "doc";
         /// <summary>0.6.0: long resumable tasks (start, status, wait, cancel, resume, reconcile, summary…).</summary>
         public const string OpTask = "task";
+        /// <summary>2.0 Volta: scope verbs (args name=visual.audit …). See VoltaVerbs.</summary>
+        public const string OpVolta = "volta";
         /// <summary>Args key with the target document (dN handle, path or title). Without it: the document active when the request arrives, fixed for the whole request.</summary>
         public const string DocArg = "doc";
         /// <summary>Idempotency key: the same key on the same document is not applied again.</summary>

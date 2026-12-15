@@ -1,6 +1,10 @@
-<img src="docs/assets/github-cover.svg" width="1120" height="300" alt="">
+<img src="docs/assets/github-cover.svg" width="1120" height="300" alt="BIMBRIDGE: Volta">
 
-# BIMBRIDGE · Power Engine
+# BIMBRIDGE: Volta
+
+> **2.1.0**: one `volta` tool for visual QC, electrical, CAD, families, sheets, standards and 3D QC, plus the Volta Assistant inside Revit (live model index, canvas captures, memory, unattended tasks, review and undo). See [docs/VOLTA.md](docs/VOLTA.md).
+
+<img src="docs/assets/github-assistant.svg" width="760" height="280" alt="Volta Assistant inside Revit">
 
 **Local runtime for agent-driven BIM automation in Autodesk Revit.** BIMBRIDGE exposes the Revit API through MCP over stdio and Windows named pipes. Its C# add-in dispatches API work on Revit’s main thread through `ExternalEvent`, while Power Engine prepares geometry, document data and typed plans outside Revit.
 

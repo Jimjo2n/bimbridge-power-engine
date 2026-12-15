@@ -151,7 +151,7 @@ namespace Bimbridge.Addin.Revit
             return ReadImportSymbols(doc, cad, Set(request, "layers"), Set(request, "blocks"), (int)(Arg.GetLong(request.Args, "max") ?? 2000));
         }
 
-        /// <summary>chk xfer_units: is the declared unit plausible for what is drawn? (CONVERA: mm declared, metres drawn).</summary>
+        /// <summary>chk xfer_units: is the declared unit plausible for what is drawn? (field report: mm declared, metres drawn).</summary>
         private Task<Response> XferUnitsCheck(Request request, CancellationToken ct) => ReadCheck(request, ct, doc =>
         {
             var syms = XferSymbols(doc, request, "xfer_units", out var declared, out _);

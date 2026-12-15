@@ -10,7 +10,7 @@ using System.Text;
 namespace Bimbridge.Engine.Cad
 {
     /// <summary>
-    /// R1 (CONVERA): Revit returned only "false" when importing a DXF. Before and after every import the file itself is described
+    /// R1 (field report): Revit returned only "false" when importing a DXF. Before and after every import the file itself is described
     /// (format, version, declared units, extents, hash) so a rejected import can be reproduced and the likely cause named.
     /// </summary>
     public static class CadFileProbe

@@ -98,6 +98,10 @@ namespace Bimbridge.Addin.Revit
         public void Execute(UIApplication app)
         {
             var sw = Stopwatch.StartNew();
+            // Only during BIMBRIDGE work: warnings from transactions without a FailureLog (family documents, tx=none scripts) are
+            // deleted and reported instead of opening a modal dialog that stops the job.
+            var revit = app.Application;
+            revit.FailuresProcessing += SilencedWarnings.OnFailuresProcessing;
             try
             {
                 // 1) new urgent work (context, queries), 2) urgent work already started,
@@ -113,6 +117,7 @@ namespace Bimbridge.Addin.Revit
             }
             finally
             {
+                revit.FailuresProcessing -= SilencedWarnings.OnFailuresProcessing;
                 var ms = sw.ElapsedMilliseconds;
                 _visits++;
                 _busyMs += ms;

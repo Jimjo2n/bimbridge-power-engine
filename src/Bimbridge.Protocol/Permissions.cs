@@ -44,6 +44,12 @@ namespace Bimbridge.Protocol
                 case Wire.OpShow:
                 case Wire.OpCapture:
                     return Ui;
+                case Wire.OpVolta:
+                {
+                    var v = VoltaVerbs.Find(Arg.GetString(args, "name"));
+                    if (v == null || kind != OpSemantics.Kind.Write) return Read;
+                    return v.Permission == ModifyProject && familyTarget ? ModifyFamily : v.Permission;
+                }
                 default:
                     return Read;
             }

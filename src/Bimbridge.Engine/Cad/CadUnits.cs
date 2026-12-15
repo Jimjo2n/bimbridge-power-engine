@@ -6,7 +6,7 @@ using System.Linq;
 namespace Bimbridge.Engine.Cad
 {
     /// <summary>
-    /// CONVERA: a DWG declared millimetres while its floor-plan geometry was in metres. The declared unit (INSUNITS) is checked
+    /// field report: a DWG declared millimetres while its floor-plan geometry was in metres. The declared unit (INSUNITS) is checked
     /// against the size of what is drawn; a building floor is expected to measure between 3 m and 1500 m across.
     /// </summary>
     public static class CadUnits

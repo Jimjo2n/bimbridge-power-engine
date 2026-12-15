@@ -30,7 +30,7 @@ namespace Bimbridge.AcadAddin
 
         internal static double R(double v) => Math.Round(v, 6);
 
-        public static string BlockName(Transaction tr, BlockReference br) =>
+        internal static string BlockName(Transaction tr, BlockReference br) =>
             br.IsDynamicBlock ? ((BlockTableRecord)tr.GetObject(br.DynamicBlockTableRecord, OpenMode.ForRead)).Name : br.Name;
 
         public static Dictionary<string, object> Query(Document doc, IDictionary<string, object> a)
@@ -167,7 +167,7 @@ namespace Bimbridge.AcadAddin
         }
 
         /// <summary>
-        /// CONVERA 1: the visible state of each block — exploded through its current dynamic state, keeping only entities that are
+        /// Field report 1: the visible state of each block — exploded through its current dynamic state, keeping only entities that are
         /// visible (Visible flag, layer on and thawed), as block-local curves plus extents, attributes and dynamic properties.
         /// </summary>
         public static Dictionary<string, object> Symbols(Document doc, IDictionary<string, object> a)

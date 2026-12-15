@@ -108,6 +108,7 @@ namespace Bimbridge.Addin.Revit
                 case Wire.OpShow: return await Show(session, request, ct).ConfigureAwait(false);
                 case Wire.OpCapture: return await CaptureOp(session, request, ct).ConfigureAwait(false);
                 case Wire.OpTask: return await TaskOp(session, request, ct).ConfigureAwait(false);
+                case Wire.OpVolta: return await VoltaOp(session, request, ct).ConfigureAwait(false);
                 default:
                     return Response.Fail(request.Id, Status.Invalid, "unknown operation: " + request.Op);
             }

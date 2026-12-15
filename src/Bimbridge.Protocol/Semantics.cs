@@ -79,6 +79,10 @@ namespace Bimbridge.Protocol
                     if (TaskWrites.Contains(t)) return Kind.Write;
                     error = "task: action '" + t + "' does not exist (" + string.Join(", ", TaskReads.Concat(TaskWrites)) + ")";
                     return Kind.Invalid;
+                case Wire.OpVolta:
+                    var vn = Arg.GetString(args, "name");
+                    if (VoltaVerbs.Find(vn) == null) { error = "volta: unknown verb '" + vn + "'"; return Kind.Invalid; }
+                    return VoltaVerbs.IsWrite(vn, args) ? Kind.Write : Kind.Read;
                 // 1.1 AutoCAD ops (host "acad"): write applies only with preview=false; command and wblock always change something.
                 case "write":
                     return Arg.GetBool(args, "preview") == false ? Kind.Write : Kind.Read;

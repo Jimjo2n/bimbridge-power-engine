@@ -235,7 +235,7 @@ namespace Bimbridge.Bridge
                     }
 
                     // 0.6.1: the pipe server must be the announced Revit process (prevents another process from taking the name first).
-                    var who = PipeServerCheck.Verify(pipe, d?.Pid ?? 0);
+                    var who = PipeServerCheck.Verify(pipe, d?.Pid ?? 0, Host ?? "revit");
                     if (who != null) { pipe.Dispose(); lastError = who; continue; }
 
                     // Hello

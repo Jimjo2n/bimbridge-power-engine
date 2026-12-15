@@ -91,7 +91,7 @@ namespace Bimbridge.Addin.Ui.Studio
         public string GetName() => "BIMBRIDGE Studio";
     }
 
-    internal enum StudioPage { Home, Tools, Queue, Cad, Activity }
+    internal enum StudioPage { Home, Tools, Queue, Cad, Activity, Assistant }
 
     internal static class StudioCommandBase
     {

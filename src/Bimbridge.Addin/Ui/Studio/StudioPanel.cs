@@ -76,6 +76,7 @@ namespace Bimbridge.Addin.Ui.Studio
             rail.Children.Add(NavItem(StudioPage.Queue, Icons.Glyph.Queue, "Change queue"));
             rail.Children.Add(NavItem(StudioPage.Cad, Icons.Glyph.Cad, "CAD to Revit"));
             rail.Children.Add(NavItem(StudioPage.Activity, Icons.Glyph.Activity, "Activity"));
+            rail.Children.Add(NavItem(StudioPage.Assistant, Icons.Glyph.Agents, "Assistant"));
             var dock = new DockPanel { Background = B(Rail), LastChildFill = true };
             var bottom = new StackPanel { Margin = new Thickness(0, 0, 0, 14), HorizontalAlignment = HorizontalAlignment.Center };
             bottom.Children.Add(RailButton(Icons.Glyph.Settings, "Settings", () => StudioActions.Run(app => SettingsWindow.Show(app))));
@@ -166,6 +167,7 @@ namespace Bimbridge.Addin.Ui.Studio
                     case StudioPage.Queue: content = QueuePage(s); break;
                     case StudioPage.Cad: content = CadPage(); break;
                     case StudioPage.Activity: content = ActivityPage(s); break;
+                    case StudioPage.Assistant: if (_page.Content == AssistantPage.Instance) return; content = AssistantPage.Instance; break;
                     default: content = HomePage(s); break;
                 }
             }
@@ -241,7 +243,7 @@ namespace Bimbridge.Addin.Ui.Studio
             var root = new StackPanel();
             if (!s.Ready)
             {
-                root.Children.Add(Header("BIMBRIDGE · Power Engine", "BIMBRIDGE is turned off"));
+                root.Children.Add(Header("BIMBRIDGE: Volta", "BIMBRIDGE is turned off"));
                 root.Children.Add(CardBox(T("Check %APPDATA%\\Bimbridge\\config.json (enabled) or the log %LOCALAPPDATA%\\Bimbridge\\addin.log.", 13, Muted)));
                 return root;
             }
@@ -253,7 +255,7 @@ namespace Bimbridge.Addin.Ui.Studio
             var actions = new List<UIElement> { Btn(s.Paused ? "Resume AI" : "Pause AI", Runtime.TogglePause) };
             if (s.Held > 0) actions.Add(Btn("Review " + Plural(s.Held, "change", "changes"), () => Navigate(StudioPage.Queue), primary: true));
             else if (s.Pending > 0) actions.Add(Btn("Authorize " + s.Pending, () => StudioActions.Run(_ => AuthorizeCommand.Run()), primary: true));
-            root.Children.Add(Header("BIMBRIDGE · Power Engine", title, actions.ToArray()));
+            root.Children.Add(Header("BIMBRIDGE: Volta", title, actions.ToArray()));
 
             // State strip
             var strip = new DockPanel();

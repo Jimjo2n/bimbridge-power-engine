@@ -22,7 +22,7 @@ namespace Bimbridge.Tests
         }
 
         [Fact]
-        public void ConveraCase_ChangeInOtherDocumentZeroInTarget()
+        public void FieldReportCase_ChangeInOtherDocumentZeroInTarget()
         {
             var r = DocumentReceipt.Build(Status.Partial, "elec", "ELEC", new[] { new C { Doc = "arch", Title = "ARCH", Elements = 3 } });
             Assert.Equal("partial", r["rolled_back"]);
