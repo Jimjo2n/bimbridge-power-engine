@@ -74,10 +74,6 @@ dotnet publish src/Bimbridge.AgentHost -c Release -r win-x64 --self-contained tr
 [ -f dist/bridge/bimbridge_power_engine.dll ] && cp dist/bridge/bimbridge_power_engine.dll dist/agenthost/
 cp -r $PE dist/agenthost/
 
-# 2.0 Volta: in-Revit assistant (separate process), installed next to the bridge (bin\assistant\)
-dotnet publish src/Bimbridge.Assistant -c Release -r win-x64 --self-contained true \
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true \
-  -p:DebugType=none -o dist/bridge/assistant
 # 2.0 Volta: Claude Desktop extension (.mcpb = zip with manifest.json + server/)
 rm -rf dist/mcpb && mkdir -p dist/mcpb/server && cp packaging/mcpb/manifest.json dist/mcpb/ && cp dist/bridge/Bimbridge.Bridge.exe dist/mcpb/server/
 sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"$(sed -n 's#.*<Version>\(.*\)</Version>.*#\1#p' Directory.Build.props)\"/" dist/mcpb/manifest.json
