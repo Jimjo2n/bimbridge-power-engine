@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
@@ -115,6 +116,7 @@ namespace Bimbridge.Addin
                     Protocol = Wire.ProtocolVersion,
                     StartedUtc = DateTime.UtcNow.ToString("o"),
                     AddinVersion = addinVersion,
+                    Capabilities = new List<string> { "context", "query", "plan", "commit", "exec", "check", "volta" },
                 };
                 _descriptor.Write();
                 Warmup.Start(Log);

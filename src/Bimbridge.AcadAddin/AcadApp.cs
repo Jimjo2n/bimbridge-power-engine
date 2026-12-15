@@ -48,7 +48,7 @@ namespace Bimbridge.AcadAddin
                 _descriptor = new InstanceDescriptor
                 {
                     Pid = pid, RevitVersion = "AutoCAD " + Version, PipeName = pipe, Protocol = Wire.ProtocolVersion,
-                    StartedUtc = DateTime.UtcNow.ToString("o"), AddinVersion = AddinVersion, Host = "acad",
+                    StartedUtc = DateTime.UtcNow.ToString("o"), AddinVersion = AddinVersion, Host = "acad", Capabilities = new System.Collections.Generic.List<string> { "context", "query", "symbols", "write", "exec", "command", "wblock", "volta" },
                 };
                 _descriptor.Write();
                 AcadRibbon.Install();

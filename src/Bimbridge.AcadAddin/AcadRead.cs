@@ -30,7 +30,7 @@ namespace Bimbridge.AcadAddin
 
         internal static double R(double v) => Math.Round(v, 6);
 
-        public static string BlockName(Transaction tr, BlockReference br) =>
+        internal static string BlockName(Transaction tr, BlockReference br) =>
             br.IsDynamicBlock ? ((BlockTableRecord)tr.GetObject(br.DynamicBlockTableRecord, OpenMode.ForRead)).Name : br.Name;
 
         public static Dictionary<string, object> Query(Document doc, IDictionary<string, object> a)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Diagnostics;
 using System.IO;
 
@@ -20,6 +21,13 @@ namespace Bimbridge.Protocol
         public string AddinVersion;
         /// <summary>1.1: which program serves this pipe: "revit" (default, also for older add-ins) or "acad".</summary>
         public string Host = "revit";
+
+        /// <summary>2.0 Volta (scope §11.1): logical channel per application and process, e.g. BIMBRIDGE.Revit.1234 / BIMBRIDGE.AutoCAD.5678.
+        /// The bridge only talks to a channel of the application it asked for, so an AutoCAD pipe is never mistaken for Revit.</summary>
+        public string Channel => "BIMBRIDGE." + (string.Equals(Host, "acad", System.StringComparison.OrdinalIgnoreCase) ? "AutoCAD" : "Revit") + "." + Pid;
+
+        /// <summary>Capabilities announced at start (negotiation): ops and verb groups this instance serves.</summary>
+        public List<string> Capabilities = new List<string>();
 
         public static string Directory
         {
@@ -41,6 +49,8 @@ namespace Bimbridge.Protocol
             ["started_utc"] = StartedUtc,
             ["addin"] = AddinVersion,
             ["host"] = Host ?? "revit",
+            ["channel"] = Channel,
+            ["capabilities"] = Capabilities.Cast<object>().ToList(),
         };
 
         public static InstanceDescriptor FromJson(string json)
@@ -55,6 +65,7 @@ namespace Bimbridge.Protocol
                 StartedUtc = Arg.GetString(o, "started_utc"),
                 AddinVersion = Arg.GetString(o, "addin"),
                 Host = Arg.GetString(o, "host") ?? "revit",
+                Capabilities = Arg.GetStringList(o, "capabilities"),
             };
         }
 
