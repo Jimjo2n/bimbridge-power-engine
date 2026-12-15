@@ -57,6 +57,12 @@ namespace Bimbridge.Addin.Revit
         /// <summary>Revision registry key: the handle of this opening (survives Save As within the same opening).</summary>
         private static string RegKey(Document doc) => doc == null ? null : DocRegistry.Instance.IdOf(doc);
 
+        /// <summary>Key of the Change Lens ledger (same as the revision registry: this opening of the document).</summary>
+        public static string LedgerKey(Document doc) => RegKey(doc);
+
+        /// <summary>Change Lens: what each AI execution touched, to paint it in the active view.</summary>
+        public readonly ChangeLedger Changes = new ChangeLedger();
+
         public VersionRegistry For(Document doc)
         {
             var key = RegKey(doc);
@@ -159,6 +165,9 @@ namespace Bimbridge.Addin.Revit
                     e.GetModifiedElementIds().Select(Ids.ToLong),
                     e.GetDeletedElementIds().Select(Ids.ToLong),
                     author);
+                if (ours)
+                    Changes.Record(RegKey(doc), e.GetAddedElementIds().Select(Ids.ToLong), e.GetModifiedElementIds().Select(Ids.ToLong),
+                        e.GetDeletedElementIds().Select(Ids.ToLong), CurrentWriter);
                 // 2.0 Volta: incremental cache invalidation (only the entries that read what changed)
                 try { Volta.CacheHook.OnChanged(doc, e); } catch (Exception) { }
             }
@@ -191,6 +200,7 @@ namespace Bimbridge.Addin.Revit
                 var key = KeyOf(e.Document);
                 if (key == null) return;
                 lock (_lock) _docs.Remove(RegKey(e.Document));
+                Changes.Forget(RegKey(e.Document));
                 var handle = DocRegistry.Instance.Forget(e.Document);
                 DocumentClosed?.Invoke(key);
                 if (handle != null) DocumentHandleClosed?.Invoke(handle);

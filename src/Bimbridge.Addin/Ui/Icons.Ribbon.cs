@@ -17,7 +17,7 @@ namespace Bimbridge.Addin.Ui
         internal static readonly Color TileFill = Color.FromRgb(0x14, 0x10, 0x12);
         internal static readonly Color BrandRed = Color.FromRgb(0xFF, 0x20, 0x3C);
 
-        internal enum Glyph { Queue, Cad, Agents, Pause, Resume, Copy, Settings, Update, Help, Mode, Authorize }
+        internal enum Glyph { Queue, Cad, Agents, Pause, Resume, Copy, Settings, Update, Help, Mode, Authorize, Paint, Unpaint }
 
         private sealed class GlyphDef { public string Path; public string Fill; public Color Color; }
 
@@ -34,6 +34,8 @@ namespace Bimbridge.Addin.Ui
             [Glyph.Update] = new GlyphDef { Path = "M20,12 A8,8 0 1 1 17.7,6.3 M20,4 V9 H15", Color = Color.FromRgb(0x7F, 0xB0, 0xE8) },
             [Glyph.Help] = new GlyphDef { Path = "M3,12 A9,9 0 1 1 21,12 A9,9 0 1 1 3,12 M9.5,9.5 A2.5,2.5 0 1 1 13,11.8 C12.3,12.1 12,12.7 12,13.5 M12,17 V17.2", Color = Color.FromRgb(0xC3, 0xB7, 0xBA) },
             [Glyph.Mode] = new GlyphDef { Path = "M4,8 H20 M4,16 H20", Fill = "M13,5.5 A2.5,2.5 0 1 1 13,10.5 A2.5,2.5 0 1 1 13,5.5 Z M8,13.5 A2.5,2.5 0 1 1 8,18.5 A2.5,2.5 0 1 1 8,13.5 Z", Color = Color.FromRgb(0x2B, 0xD6, 0x7B) },
+            [Glyph.Paint] = new GlyphDef { Path = "M5,4 H15 V9 H5 Z M15,6.5 H18 V12 H10 V15", Fill = "M8.5,15 H11.5 V21 H8.5 Z", Color = Color.FromRgb(0x00, 0xE6, 0x76) },
+            [Glyph.Unpaint] = new GlyphDef { Path = "M5,4 H15 V9 H5 Z M15,6.5 H18 V12 H10 V15 M14,15 L20,21 M20,15 L14,21", Fill = "M8.5,15 H11.5 V21 H8.5 Z", Color = Color.FromRgb(0xFF, 0xB3, 0x00) },
             [Glyph.Authorize] = new GlyphDef { Path = "M12,3 L19,6 V11 C19,15.5 16,19 12,21 C8,19 5,15.5 5,11 V6 Z M9,12 L11,14 L15,10", Color = Color.FromRgb(0xFF, 0x9F, 0x5C) },
         };
 

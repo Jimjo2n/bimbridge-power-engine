@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: Change Lens
+
+- **Paint changes / Unpaint** (new *Changes* panel on the ribbon). The add-in records on its own which elements each AI execution created or modified (only BIMBRIDGE transactions, through `DocumentChanged`; the agent does nothing and spends no tokens). *Paint changes* colors the next unpainted execution in the active view: green for created, amber for modified. In Hold mode every applied plan is one execution, so they paint one by one in the order they were applied. *Unpaint* restores the previous overrides of the last painted execution. No views, worksets or parameters are created, and trial runs and rolled-back plans are not recorded. The record lasts for the Revit session.
+- Native checks pending: whether `DocumentChanged` arrives inside the plan's `TransactionGroup` (if not, the plan still paints, but as an automatic group of changes made within 3 s), and overrides in workshared views owned by another user.
+
 ## 2.3.0 (unreleased)
 
 Leaner build: everything that is not needed was removed. The ribbon is the only interface inside Revit; Claude and Codex connect through MCP as before.
