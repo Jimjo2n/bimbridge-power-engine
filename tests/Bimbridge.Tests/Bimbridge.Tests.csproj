@@ -17,7 +17,6 @@
     <ProjectReference Include="..\..\src\Bimbridge.Bridge\Bimbridge.Bridge.csproj" />
     <ProjectReference Include="..\..\src\Bimbridge.Scripting\Bimbridge.Scripting.csproj" />
     <ProjectReference Include="..\..\src\Bimbridge.AgentHost\Bimbridge.AgentHost.csproj" />
-    <ProjectReference Include="..\..\src\Bimbridge.Assistant\Bimbridge.Assistant.csproj" />
     <ProjectReference Include="..\Bimbridge.LeaseProbe\Bimbridge.LeaseProbe.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <!-- 0.9.0 Power Engine: native Rust library (if built with cargo) next to the tests, to compare C# = FFI = IPC. -->

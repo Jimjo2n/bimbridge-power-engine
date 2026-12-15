@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 (unreleased)
+
+Leaner build: everything that is not needed was removed. The ribbon is the only interface inside Revit; Claude and Codex connect through MCP as before.
+
+- **Removed the Volta Assistant** (`Bimbridge.Assistant.exe`, the Assistant page, its policy file and tests). The installer deletes the old `bin\assistant` folder on upgrade. The `index.snapshot` and `ui.show` verbs stay: any MCP client can use them.
+- **Removed BIMBRIDGE Studio** (the dockable panel and its Studio, Tools and Activity ribbon buttons). CAD → Revit now opens its window straight from the ribbon; agents and activity are in the Agents button.
+- **Removed obsolete files:** release records and reports for 0.5–0.7 (still in the git history), the pyRevit comparison script, and unused icons.
+- Fixed a broken link in `examples/README.md`.
+
 ## 2.1.0: BIMBRIDGE: Volta
 
 First public release of Volta (2.0.0 was never published, so its changes ship here). Compiled offline for Revit 2022–2027 and AutoCAD; nothing new has run inside Revit or AutoCAD yet. See [docs/VOLTA.md](docs/VOLTA.md).

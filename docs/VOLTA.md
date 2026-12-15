@@ -1,7 +1,7 @@
 # BIMBRIDGE Volta (2.0.0)
 
 Volta is the 2.0 line of BIMBRIDGE. It adds one MCP tool, `volta`, with about a hundred verbs grouped by
-discipline, and an assistant that runs inside Revit. Everything else from 1.x keeps working unchanged
+discipline (the in-Revit Assistant was removed in 2.3; use an MCP client). Everything else from 1.x keeps working unchanged
 (`revit`, `plan`, `commit`, `exec`, `act`, `power`, `acad`).
 
 ```
@@ -46,52 +46,11 @@ Each running application announces itself as `BIMBRIDGE.Revit.<PID>` or `BIMBRID
 the list of capabilities it serves. The bridge only connects to the application it asked for, so an
 AutoCAD pipe is no longer rejected as "not Revit" and a Revit request never reaches AutoCAD.
 
-## Assistant inside Revit
-
-Studio has a new **Assistant** page. The model never runs in Revit: `Bimbridge.Assistant.exe` is a
-separate process installed next to the bridge.
-
-| Provider | Sign-in | Billing |
-| --- | --- | --- |
-| Claude | Company API key set by IT (`BIMBRIDGE_ANTHROPIC_API_KEY` or a machine-protected key file). Personal Claude subscriptions cannot be used in third-party apps. | Company API account, with monthly and per-conversation limits |
-| ChatGPT | The person's own ChatGPT sign-in through the official Codex app-server (browser sign-in) | The person's ChatGPT plan |
-
-- Conversations are kept per user, provider and model. Codex conversations keep their own Codex thread
-  (resume and fork are supported).
-- Modes: consult, plan, QC (never write), execute and automate (may write).
-- Edit, delete, sync and publish are separate permissions. Each one must be allowed by the policy **and**
-  ticked by the person for the conversation.
-- A conversation is tied to the document it started on and refuses to act on another one.
-- The page shows the exact context sent (document, view, selection, mode, permissions), streams the
-  reply, has Cancel, and turns `[choice]` lines into buttons.
-- Codex approvals for shell commands or file edits are always declined. Revit changes go only through
-  the BIMBRIDGE tools.
-
-### Corporate policy
-
-`%ProgramData%\Bimbridge\assistant-policy.json` (IT, read-only for users). A user file can only narrow it.
-
-```json
-{
-  "anthropic": true,
-  "openai": true,
-  "anthropic_models": ["claude-opus-5-5", "claude-sonnet-5-5"],
-  "anthropic_key_env": "BIMBRIDGE_ANTHROPIC_API_KEY",
-  "monthly_spend_limit_usd": 200,
-  "conversation_spend_limit_usd": 10,
-  "permissions": { "edit": true, "delete": false, "sync": false, "publish": false },
-  "modes": ["consult", "plan", "qc", "execute"]
-}
-```
-
-`Bimbridge.Assistant.exe --diagnose` prints the effective policy without any secret.
-
 ## Claude Desktop and ChatGPT
 
 - **Claude Desktop:** `bimbridge-volta.mcpb` is a one-click extension that runs the same local bridge
   over stdio.
-- **ChatGPT (web):** ChatGPT only reaches remote MCP servers. Use the Codex sign-in in the Assistant
-  page instead. Never publish the Revit pipe or a local port to the internet.
+- **ChatGPT (web):** ChatGPT only reaches remote MCP servers. Use Codex (desktop or CLI) through MCP instead. Never publish the Revit pipe or a local port to the internet.
 
 ## Scope traceability
 
@@ -110,7 +69,7 @@ separate process installed next to the bridge.
 | 12 Standards | `Engine/Volta/StandardsGeo.cs`, `StandardsGeometryRevit.cs` | VoltaEngineTests (standards) | N-15 |
 | 13 3D QC | `StandardsGeo.cs`, `StandardsGeometryRevit.cs` | VoltaEngineTests (3D) | N-16 |
 | 15 Acceptance metrics | `RunMetrics`, `metrics.*` | VoltaEngineTests | N-17 |
-| 17–20 Assistant, policy, deployment | `src/Bimbridge.Assistant`, `Ui/Studio/AssistantPage.cs`, `packaging/mcpb`, build scripts | builds | N-18 – N-21 |
+| 19–20 Deployment | `packaging/mcpb`, build scripts | builds | N-21 |
 
 ## Native checks still pending
 
@@ -136,12 +95,6 @@ at a time.
 | N-15 | `standards.import` of a YAML profile, `standards.audit`, `standards.apply apply=true` |
 | N-16 | `geometry.inspect` on fixtures hosted on ceilings and walls; `clash.show apply=true` |
 | N-17 | `metrics.begin` … `metrics.end` writes `acceptance_runs.jsonl` |
-| N-18 | Studio › Assistant with Claude (company key set): consult mode reads; execute mode with Edit ticked previews then applies |
-| N-19 | Studio › Assistant with ChatGPT sign-in through Codex; resume a conversation after restarting Revit |
-| N-20 | Permissions: delete without the Delete grant is blocked; another open document is refused |
-| N-21 | Installer: assistant present in `bin\assistant`; `.mcpb` installs in Claude Desktop; uninstall removes BIMBRIDGE entries only |
-| N-22 | Assistant 2.1: `index.snapshot` on a real model returns sheets, panels and circuits in under 3 s; repeated call with no change uses the cache |
-| N-23 | Assistant 2.1: `look` capture shows highlighted ids; `ui.show` selects and zooms; clicking an id in Chat does the same |
-| N-24 | Assistant 2.1: a write task creates a checkpoint, asks in Review, applies; "Undo task" restores it |
-| N-25 | Assistant 2.1: a task queued for tonight starts at its time with Revit open; findings screen filters and "Mark fixed" |
-| N-26 | Assistant 2.1: memory rule add/enable/import standards appears in the next prompt; flows `/audit` and `/panel` run end to end |
+| N-21 | Installer: `.mcpb` installs in Claude Desktop; uninstall removes BIMBRIDGE entries only |
+| N-22 | `index.snapshot` on a real model returns sheets, panels and circuits in under 3 s; repeated call with no change uses the cache |
+| N-23 | `look` capture shows highlighted ids; `ui.show` selects and zooms |

@@ -28,7 +28,6 @@ namespace Bimbridge.Addin.Ui
         public static readonly Color ActionHover = Color.FromRgb(0x2E, 0x2E, 0x33);
         /// <summary>Brand red: the mark, destructive actions and the error state.</summary>
         public static readonly Color Red = Color.FromRgb(0xCE, 0x0B, 0x35);
-        public static readonly Color RedDeep = Color.FromRgb(0xAF, 0x00, 0x2E);
         public static readonly Color Green = Color.FromRgb(0x1C, 0x7F, 0x4E);
         public static readonly Color Amber = Color.FromRgb(0xB2, 0x6A, 0x00);
         public static readonly Color Slate = Color.FromRgb(0x6B, 0x6B, 0x73);

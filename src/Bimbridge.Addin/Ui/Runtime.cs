@@ -123,8 +123,6 @@ namespace Bimbridge.Addin.Ui
 
         // ---- ribbon ----
         public static PushButton StatusButton, PauseButton, ModeButton, QueueButton;
-        /// <summary>1.2: the Studio launcher (brand mark + state dot).</summary>
-        public static PushButton StudioButton;
         private static volatile bool _dirty = true;
         private static string _lastDocKey;
         private static string _lastVisual;
@@ -251,7 +249,7 @@ namespace Bimbridge.Addin.Ui
         }
 
         // Last state drawn on each button: the image is only touched (and animated) when its own state changes. null = not painted yet.
-        private static System.Windows.Media.Color? _shownStatus, _shownLauncher;
+        private static System.Windows.Media.Color? _shownStatus;
         private static bool? _shownPaused, _shownHold;
         private static int _pending, _pendingCheckedAt;
         private static int? _shownHeld, _shownPending;
@@ -259,15 +257,6 @@ namespace Bimbridge.Addin.Ui
         private static void UpdateRibbon(int sessions, bool paused, bool hold, int held)
         {
             var writes = Config.Allows('P');
-            if (StudioButton != null)
-            {
-                var c = Icons.LauncherState(paused, held + _pending, sessions);
-                if (_shownLauncher != c)
-                {
-                    RibbonMotion.Play(StudioButton, "studio|" + c, _shownLauncher != null, (t, s) => Icons.Launcher(c, s, t), s => Icons.Launcher(c, s));
-                    _shownLauncher = c;
-                }
-            }
             if (StatusButton != null)
             {
                 System.Windows.Media.Color? dot = paused ? Icons.StatePaused : sessions > 0 ? Icons.StateReady : (System.Windows.Media.Color?)null;

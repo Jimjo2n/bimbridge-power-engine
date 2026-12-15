@@ -70,7 +70,7 @@ namespace Bimbridge.Addin.Ui
             return Open(data.Application);
         }
 
-        /// <summary>Also used by Studio (through its ExternalEvent, which is a valid API context).</summary>
+        /// <summary>Shared helper.</summary>
         internal static Result Open(UIApplication app)
         {
             if (!Guard.Ready()) return Result.Cancelled;
@@ -148,7 +148,7 @@ namespace Bimbridge.Addin.Ui
     {
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements) => Run();
 
-        /// <summary>Also used by Studio (through its ExternalEvent).</summary>
+        /// <summary>Shared helper.</summary>
         internal static Result Run()
         {
             if (!Guard.Ready()) return Result.Cancelled;
