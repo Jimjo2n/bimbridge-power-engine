@@ -115,6 +115,19 @@ namespace Bimbridge.Tests
         }
 
         [Fact]
+        public void Upgrade_RemovesOldAssistantFolder_KeepsTheRestOfBin()
+        {
+            var core = new SetupCore(_p);
+            core.Install(Payload(), new InstallOptions { Versions = { "2024" }, Levels = "R" }, "2.1.0");
+            var old = Path.Combine(_p.BinDir, "assistant");
+            Directory.CreateDirectory(old);
+            File.WriteAllText(Path.Combine(old, "Bimbridge.Assistant.exe"), "x");
+            core.Install(Payload(), new InstallOptions { Versions = { "2024" }, Levels = "R" }, "2.3.0");
+            Assert.False(Directory.Exists(old));
+            Assert.True(File.Exists(_p.BridgeExe));
+        }
+
+        [Fact]
         public void DetectsInstalledRevitVersions()
         {
             var found = new SetupCore(_p).DetectRevit().Where(r => r.Installed).Select(r => r.Version).ToArray();
