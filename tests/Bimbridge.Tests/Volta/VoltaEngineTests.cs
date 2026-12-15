@@ -244,9 +244,9 @@ namespace Bimbridge.Tests.Volta
         [Fact]
         public void Units_ParseCommonForms()
         {
-            Assert.Equal(1.0, Units.ToFeet("12in"), 9);
-            Assert.Equal(3.5, Units.ToFeet("3'-6\""), 9);
-            Assert.Equal(1.1 / 0.3048, Units.ToFeet("1.10m"), 9);
+            Assert.Equal(1.0, LengthUnits.ToFeet("12in"), 9);
+            Assert.Equal(3.5, LengthUnits.ToFeet("3'-6\""), 9);
+            Assert.Equal(1.1 / 0.3048, LengthUnits.ToFeet("1.10m"), 9);
         }
 
         [Fact]

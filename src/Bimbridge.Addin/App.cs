@@ -56,6 +56,8 @@ namespace Bimbridge.Addin
                     return Result.Succeeded;
                 }
 
+                // 2.0 Volta: dialogs are recorded (ui.dialogs / ui.status) and answered only by an explicit policy (ui.resolve_dialog)
+                try { app.DialogBoxShowing += Revit.Volta.DialogMonitor.OnShowing; } catch (Exception ex) { Log("Dialog monitor: " + ex.Message); }
                 var revitVersion = app.ControlledApplication.VersionNumber;
                 var addinAsm = Assembly.GetExecutingAssembly();
                 var addinVersion = (Attribute.GetCustomAttribute(addinAsm, typeof(AssemblyInformationalVersionAttribute)) as AssemblyInformationalVersionAttribute)?.InformationalVersion
@@ -130,6 +132,7 @@ namespace Bimbridge.Addin
             try
             {
                 app.Idling -= OnIdling;
+                try { app.DialogBoxShowing -= Revit.Volta.DialogMonitor.OnShowing; } catch (Exception) { }
                 app.ViewActivated -= OnViewActivated;
                 UpdateService.Stop();
                 _descriptor?.Delete();

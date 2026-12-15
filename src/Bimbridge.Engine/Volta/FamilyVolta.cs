@@ -43,7 +43,7 @@ namespace Bimbridge.Engine.Volta
                         if (!Shapes.Contains(shape)) { errors.Add("shape must be one of " + string.Join(", ", Shapes)); break; }
                         var g = new Dictionary<string, object> { ["shape"] = shape };
                         foreach (var k in new[] { "diameter", "radius", "depth", "width", "height", "length", "offset", "angle" })
-                            if (a.ContainsKey(k)) g[k + (k == "angle" ? "_deg" : "_ft")] = k == "angle" ? V.N(a, k) : Units.ToFeet(V.S(a, k));
+                            if (a.ContainsKey(k)) g[k + (k == "angle" ? "_deg" : "_ft")] = k == "angle" ? V.N(a, k) : LengthUnits.ToFeet(V.S(a, k));
                         if ((shape == "tube" || shape == "cylinder" || shape == "void_tube") && !g.ContainsKey("diameter_ft") && !g.ContainsKey("radius_ft")) errors.Add(shape + " needs diameter= or radius=");
                         if ((shape == "box" || shape == "void_box") && (!g.ContainsKey("width_ft") || !g.ContainsKey("depth_ft") || !g.ContainsKey("height_ft"))) errors.Add(shape + " needs width= depth= height=");
                         foreach (var k in new[] { "material", "subcategory", "visible_param", "profile", "path" }) if (V.S(a, k) != null) g[k] = V.S(a, k);
@@ -268,7 +268,7 @@ namespace Bimbridge.Engine.Volta
     }
 
     /// <summary>Length strings ("50.8mm", "2in", "0.5ft", "1.10 m", "3'-6\"") → feet.</summary>
-    public static class Units
+    public static class LengthUnits
     {
         public static double ToFeet(string s)
         {

@@ -159,6 +159,8 @@ namespace Bimbridge.Addin.Revit
                     e.GetModifiedElementIds().Select(Ids.ToLong),
                     e.GetDeletedElementIds().Select(Ids.ToLong),
                     author);
+                // 2.0 Volta: incremental cache invalidation (only the entries that read what changed)
+                try { Volta.CacheHook.OnChanged(doc, e); } catch (Exception) { }
             }
             catch (Exception)
             {
