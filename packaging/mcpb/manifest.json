@@ -1,8 +1,8 @@
 {
   "manifest_version": "0.3",
   "name": "bimbridge-volta",
-  "display_name": "BIMBRIDGE Volta",
-  "version": "2.0.0",
+  "display_name": "BIMBRIDGE: Volta",
+  "version": "2.1.0",
   "description": "Connects Claude Desktop to Autodesk Revit and AutoCAD through the local BIMBRIDGE add-ins (stdio, no network port).",
   "author": { "name": "BIMBRIDGE" },
   "license": "Proprietary",

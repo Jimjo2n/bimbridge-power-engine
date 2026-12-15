@@ -109,7 +109,7 @@ namespace Bimbridge.Assistant
                 case "task.resume":
                 {
                     var t = _tasks.Load(S("task")) ?? throw new ArgumentException("task not found");
-                    var done = string.Join("; ", t.Steps.Where(s => s["status"] as string == "done").Select(s => s["text"]));
+                    var done = string.Join("; ", t.Steps.Where(s => (s.TryGetValue("status", out var q) ? q as string : null) == "done").Select(s => s["text"]));
                     var mm = new Dictionary<string, object> { ["conversation"] = t.Conversation, ["provider"] = t.Provider, ["model"] = t.Model, ["mode"] = t.Mode, ["context"] = t.Context, ["grant"] = t.Grant,
                         ["text"] = "Resume the task \"" + t.Title + "\". Steps already done: " + (done.Length > 0 ? done : "none") + ". Check the model state first, then continue." };
                     _ = Start(mm, t); break;
@@ -207,7 +207,7 @@ namespace Bimbridge.Assistant
                 IProvider p = provider == "openai" ? _codex : (IProvider)_anthropic;
                 await p.Send(turn, text, _tools, cts.Token).ConfigureAwait(false);
                 task.State = "done"; task.Finished = DateTime.UtcNow;
-                foreach (var s in task.Steps.Where(s => s["status"] as string == "running")) s["status"] = "done";
+                foreach (var s in task.Steps.Where(s => (s.TryGetValue("status", out var q) ? q as string : null) == "running")) s["status"] = "done";
                 task.Report = c.Messages.LastOrDefault()?["text"] as string;
             }
             catch (OperationCanceledException) { if (task.State == "running") task.State = "paused"; Ev.Error(c.Id, "stopped"); }

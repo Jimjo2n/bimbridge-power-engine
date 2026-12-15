@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="300" viewBox="0 0 1120 300" role="img">
-<title>BIMBRIDGE Power Engine</title>
+<title>BIMBRIDGE: Volta</title>
 <defs>
-<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-<path d="M20 0H0V20" stroke="#312025" fill="none"/>
-</pattern>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" stroke="#2a1d21" fill="none"/></pattern>
+<linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB7C0"/><stop offset="1" stop-color="#FF203C"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF203C" stop-opacity="0.35"/><stop offset="1" stop-color="#FF203C" stop-opacity="0"/></radialGradient>
 </defs>
-<rect x="1" y="1" width="1118" height="298" rx="18" fill="#101011" stroke="#3b2b2f"/>
-<rect x="676" y="20" width="414" height="260" rx="12" fill="url(#grid)"/>
-<text x="56" y="73" fill="#ff203c" font-size="16" font-weight="700" font-family="Consolas, monospace">REVIT API  /  MCP  /  LOCAL RUNTIME</text>
-<text x="52" y="153" fill="#eae7e7" font-size="76" font-weight="700" font-family="Segoe UI, Arial, sans-serif">BIMBRIDGE</text>
-<text x="57" y="212" fill="#e4d5da" font-size="36" font-weight="400" font-family="Segoe UI, Arial, sans-serif">Power Engine</text>
-<path d="M57 242H138" fill="none" stroke="#ff203c" stroke-width="4"/>
-<path d="M710 205l166-71 165 71-165 71z" fill="#211418" stroke="#ff203c" stroke-width="2"/>
-<path d="M765 181l166 71m-166-24 166-71" fill="none" stroke="#99515c" />
-<path d="M710 156l166-71 165 71-165 71z" fill="#321a20" stroke="#ff203c" stroke-width="2"/>
-<path d="M765 132l166 71m-166-24 166-71" fill="none" stroke="#99515c" />
-<path d="M710 107l166-71 165 71-165 71z" fill="#50212a" stroke="#ff203c" stroke-width="2"/>
-<path d="M765 83l166 71m-166-24 166-71" fill="none" stroke="#99515c" />
-<path d="M710 107v98m166-27v98m165-169v98" fill="none" stroke="#a55361" />
-<circle cx="710" cy="107" r="5" fill="#ff6676"/>
-<circle cx="876" cy="178" r="5" fill="#ff6676"/>
-<circle cx="1041" cy="107" r="5" fill="#ff6676"/>
+<rect x="1" y="1" width="1118" height="298" rx="18" fill="#0E0D0F" stroke="#4C3439"/>
+<rect x="660" y="20" width="440" height="260" rx="12" fill="url(#grid)"/>
+<circle cx="876" cy="150" r="150" fill="url(#glow)"/>
+<text x="56" y="70" fill="#FF203C" font-size="15" font-weight="700" letter-spacing="2" font-family="Consolas, monospace">REVIT  ·  AUTOCAD  ·  MCP  ·  ASSISTANT</text>
+<text x="52" y="150" fill="#F7F2F3" font-size="76" font-weight="700" font-family="Segoe UI, Arial, sans-serif">BIMBRIDGE<tspan fill="#FF203C">:</tspan></text>
+<text x="56" y="214" fill="#FFB7C0" font-size="46" font-weight="300" letter-spacing="10" font-family="Segoe UI, Arial, sans-serif">VOLTA</text>
+<path d="M57 240H160" fill="none" stroke="#FF203C" stroke-width="4"/>
+<text x="176" y="245" fill="#8f7a7f" font-size="14" font-family="Consolas, monospace">2.1  ·  live model awareness for AI agents</text>
+<path d="M710 205l166-71 165 71-165 71z" fill="#191719" stroke="#FF203C" stroke-width="2"/>
+<path d="M710 156l166-71 165 71-165 71z" fill="#2a1a1f" stroke="#FF203C" stroke-width="2"/>
+<path d="M710 107l166-71 165 71-165 71z" fill="#4C3439" stroke="#FF203C" stroke-width="2"/>
+<path d="M710 107v98m166-27v98m165-169v98" fill="none" stroke="#a55361"/>
+<path d="M893 52l-52 66h34l-22 58 60-76h-36z" fill="url(#bolt)" stroke="#F7F2F3" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="710" cy="107" r="5" fill="#FFB7C0"/>
+<circle cx="876" cy="276" r="5" fill="#FFB7C0"/>
+<circle cx="1041" cy="107" r="5" fill="#FFB7C0"/>
 </svg>

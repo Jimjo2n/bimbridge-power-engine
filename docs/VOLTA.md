@@ -140,3 +140,8 @@ at a time.
 | N-19 | Studio › Assistant with ChatGPT sign-in through Codex; resume a conversation after restarting Revit |
 | N-20 | Permissions: delete without the Delete grant is blocked; another open document is refused |
 | N-21 | Installer: assistant present in `bin\assistant`; `.mcpb` installs in Claude Desktop; uninstall removes BIMBRIDGE entries only |
+| N-22 | Assistant 2.1: `index.snapshot` on a real model returns sheets, panels and circuits in under 3 s; repeated call with no change uses the cache |
+| N-23 | Assistant 2.1: `look` capture shows highlighted ids; `ui.show` selects and zooms; clicking an id in Chat does the same |
+| N-24 | Assistant 2.1: a write task creates a checkpoint, asks in Review, applies; "Undo task" restores it |
+| N-25 | Assistant 2.1: a task queued for tonight starts at its time with Revit open; findings screen filters and "Mark fixed" |
+| N-26 | Assistant 2.1: memory rule add/enable/import standards appears in the next prompt; flows `/audit` and `/panel` run end to end |

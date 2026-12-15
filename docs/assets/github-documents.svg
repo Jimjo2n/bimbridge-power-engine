@@ -25,4 +25,5 @@
 <text x="629" y="166" fill="#f7f2f3" font-size="16" font-family="Consolas, monospace">CSV</text>
 <path d="M630 194l5 5 10-11" stroke="#ff203c" stroke-width="2" fill="none" />
 <text x="32" y="260" fill="#c3b7ba" font-size="14" font-family="Consolas, monospace">EditFamily / IFamilyLoadOptions</text>
+<g id="volta-badge"><rect x="652" y="22" width="84" height="24" rx="12" fill="#191719" stroke="#FF203C"/><path d="M670 27l-6 8h4l-3 7 8-9h-4z" fill="#FFB7C0"/><text x="682" y="39" fill="#F7F2F3" font-size="12" font-weight="700" letter-spacing="1" font-family="Consolas, monospace">VOLTA</text></g>
 </svg>

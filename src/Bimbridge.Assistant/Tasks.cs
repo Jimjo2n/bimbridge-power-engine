@@ -24,7 +24,7 @@ namespace Bimbridge.Assistant
         public Dictionary<string, object> Context = new Dictionary<string, object>();
         public Dictionary<string, object> Grant = new Dictionary<string, object>();
 
-        public double Progress => Steps.Count == 0 ? (State == "done" ? 1 : 0) : Steps.Count(s => (s["status"] as string) == "done") / (double)Steps.Count;
+        public double Progress => Steps.Count == 0 ? (State == "done" ? 1 : 0) : Steps.Count(s => (s.TryGetValue("status", out var st) ? st as string : null) == "done") / (double)Steps.Count;
 
         public Dictionary<string, object> ToDict() => new Dictionary<string, object>
         {
@@ -79,8 +79,8 @@ namespace Bimbridge.Assistant
         {
             var s = Steps.FirstOrDefault(x => string.Equals(x["text"] as string, text, StringComparison.OrdinalIgnoreCase))
                     ?? Steps.FirstOrDefault(x => (x["text"] as string ?? "").StartsWith(text.Length > 12 ? text.Substring(0, 12) : text, StringComparison.OrdinalIgnoreCase));
-            if (s == null) { s = new Dictionary<string, object> { ["text"] = text }; Steps.Add(s); }
-            if (status == "running") foreach (var o in Steps.Where(o => (o["status"] as string) == "running")) o["status"] = "done";
+            if (s == null) { s = new Dictionary<string, object> { ["text"] = text, ["status"] = "pending" }; Steps.Add(s); }
+            if (status == "running") foreach (var o in Steps.Where(o => o != s && (o.TryGetValue("status", out var st) ? st as string : null) == "running").ToList()) o["status"] = "done";
             s["status"] = status; Phase = text;
         }
 

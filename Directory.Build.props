@@ -4,9 +4,9 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <Company>BIMBRIDGE</Company>
-    <Product>BIMBRIDGE Volta</Product>
-    <Version>2.0.0</Version>
-    <InformationalVersion>2.0.0 Volta</InformationalVersion>
+    <Product>BIMBRIDGE: Volta</Product>
+    <Version>2.1.0</Version>
+    <InformationalVersion>2.1.0 Volta</InformationalVersion>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- Issue #7: a task without await or supervision loses its exceptions; treated as a compile error. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS4014</WarningsAsErrors>

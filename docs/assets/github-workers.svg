@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="280" viewBox="0 0 760 280" role="img">
-<title>Power Engine execution backends</title>
+<title>Volta engine execution backends</title>
 <rect x="1" y="1" width="758" height="278" rx="16" fill="#0e0d0f" stroke="#493438"/>
 <rect x="28" y="27" width="6" height="30" rx="2" fill="#ff203c"/>
 <text x="48" y="51" fill="#f7f2f3" font-size="25" font-family="Consolas, monospace">Power Engine execution backends</text>
@@ -27,4 +27,5 @@
 <text x="419" y="209" fill="#f7f2f3" font-size="12" font-family="Consolas, monospace">total_ms</text>
 <rect x="558" y="199" width="128" height="9" rx="4" fill="#ff203c" stroke="none"/>
 <text x="32" y="260" fill="#c3b7ba" font-size="14" font-family="Consolas, monospace">pe=1 / JSON Lines / job limits</text>
+<g id="volta-badge"><rect x="652" y="22" width="84" height="24" rx="12" fill="#191719" stroke="#FF203C"/><path d="M670 27l-6 8h4l-3 7 8-9h-4z" fill="#FFB7C0"/><text x="682" y="39" fill="#F7F2F3" font-size="12" font-weight="700" letter-spacing="1" font-family="Consolas, monospace">VOLTA</text></g>
 </svg>

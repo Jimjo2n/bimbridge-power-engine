@@ -1,6 +1,6 @@
 # Project overview
 
-BIMBRIDGE – Power Engine connects local AI clients to Autodesk Revit through MCP. It combines a Revit add-in, a stdio bridge, workflow orchestration and specialized geometry/document workers.
+BIMBRIDGE: Volta connects local AI clients to Autodesk Revit through MCP. It combines a Revit add-in, a stdio bridge, workflow orchestration and specialized geometry/document workers.
 
 Maintainer: [Jimjo2n](https://github.com/Jimjo2n).
 

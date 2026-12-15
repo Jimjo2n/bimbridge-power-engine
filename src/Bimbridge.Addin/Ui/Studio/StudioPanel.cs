@@ -243,7 +243,7 @@ namespace Bimbridge.Addin.Ui.Studio
             var root = new StackPanel();
             if (!s.Ready)
             {
-                root.Children.Add(Header("BIMBRIDGE · Power Engine", "BIMBRIDGE is turned off"));
+                root.Children.Add(Header("BIMBRIDGE: Volta", "BIMBRIDGE is turned off"));
                 root.Children.Add(CardBox(T("Check %APPDATA%\\Bimbridge\\config.json (enabled) or the log %LOCALAPPDATA%\\Bimbridge\\addin.log.", 13, Muted)));
                 return root;
             }
@@ -255,7 +255,7 @@ namespace Bimbridge.Addin.Ui.Studio
             var actions = new List<UIElement> { Btn(s.Paused ? "Resume AI" : "Pause AI", Runtime.TogglePause) };
             if (s.Held > 0) actions.Add(Btn("Review " + Plural(s.Held, "change", "changes"), () => Navigate(StudioPage.Queue), primary: true));
             else if (s.Pending > 0) actions.Add(Btn("Authorize " + s.Pending, () => StudioActions.Run(_ => AuthorizeCommand.Run()), primary: true));
-            root.Children.Add(Header("BIMBRIDGE · Power Engine", title, actions.ToArray()));
+            root.Children.Add(Header("BIMBRIDGE: Volta", title, actions.ToArray()));
 
             // State strip
             var strip = new DockPanel();
