@@ -122,7 +122,7 @@ namespace Bimbridge.Addin.Ui
         public static bool Ready => Plans != null && Hold != null && Pause != null && Tracker != null && Config != null;
 
         // ---- ribbon ----
-        public static PushButton StatusButton, PauseButton, ModeButton, QueueButton;
+        public static PushButton StatusButton, PauseButton, ModeButton, QueueButton, PaintButton, UnpaintButton;
         private static volatile bool _dirty = true;
         private static string _lastDocKey;
         private static string _lastVisual;
@@ -242,6 +242,7 @@ namespace Bimbridge.Addin.Ui
             ActiveDocTitle = doc?.Title;
             var n = key == null ? 0 : Plans.Held(key).Count;
             HeldCount = n;
+            try { UpdateLens(doc); } catch (Exception ex) { Log("Change Lens buttons: " + ex.Message); }
             var visual = sessions + "|" + paused + "|" + hold + "|" + n + "|" + BlockDynamicCode + "|" + _pending;
             if (visual == _lastVisual) return;
             _lastVisual = visual;
@@ -253,6 +254,22 @@ namespace Bimbridge.Addin.Ui
         private static bool? _shownPaused, _shownHold;
         private static int _pending, _pendingCheckedAt;
         private static int? _shownHeld, _shownPending;
+
+        /// <summary>Change Lens counters (runs to paint / painted) for the active document.</summary>
+        private static void UpdateLens(Document doc)
+        {
+            var lensKey = DocumentTracker.LedgerKey(doc);
+            if (PaintButton != null)
+            {
+                var n = Tracker.Changes.Unpainted(lensKey);
+                PaintButton.ItemText = n == 0 ? "Paint\nchanges" : "Paint\nchanges · " + n;
+            }
+            if (UnpaintButton != null)
+            {
+                var n = Tracker.Changes.Painted(lensKey);
+                UnpaintButton.ItemText = n == 0 ? "Unpaint" : "Unpaint · " + n;
+            }
+        }
 
         private static void UpdateRibbon(int sessions, bool paused, bool hold, int held)
         {
@@ -311,6 +328,7 @@ namespace Bimbridge.Addin.Ui
                 }
                 QueueButton.ItemText = held == 0 ? "Queue empty" : held == 1 ? "Queue · 1 plan" : "Queue · " + held + " plans";
             }
+
         }
     }
 }

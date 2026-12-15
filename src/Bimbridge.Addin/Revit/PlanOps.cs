@@ -33,9 +33,26 @@ namespace Bimbridge.Addin.Revit
         /// <summary>Current canonical value of (element, field); guards for creations.</summary>
         public static string Current(Document doc, PlanEntry entry) => new PlanApplier(doc, null, 1, null).Current(entry);
 
-        public static ApplyResult Apply(Document doc, Plan plan, int subBatch, string label) => new PlanApplier(doc, plan, subBatch, label).Run();
+        public static ApplyResult Apply(Document doc, Plan plan, int subBatch, string label)
+        {
+            // Change Lens: one applied plan = one paintable run (in Hold, each approved plan paints on its own press).
+            var ledger = Ui.Runtime.Tracker?.Changes;
+            var key = DocumentTracker.LedgerKey(doc);
+            ledger?.BeginRun(key, label);
+            ApplyResult r = null;
+            try { return r = new PlanApplier(doc, plan, subBatch, label).Run(); }
+            finally { ledger?.EndRun(key, r != null && r.Status == PlanStatus.Applied); }
+        }
 
         /// <summary>alpha3: applies the plan with the SAME engine (conflicts, batches, @n, failures), re-reads, and rolls back the whole group.</summary>
-        public static ApplyResult Trial(Document doc, Plan plan, int subBatch, string label) => new PlanApplier(doc, plan, subBatch, label) { Trial = true }.Run();
+        public static ApplyResult Trial(Document doc, Plan plan, int subBatch, string label)
+        {
+            // A trial rolls itself back: whatever it recorded is not a change to paint.
+            var ledger = Ui.Runtime.Tracker?.Changes;
+            var key = DocumentTracker.LedgerKey(doc);
+            ledger?.BeginRun(key, label);
+            try { return new PlanApplier(doc, plan, subBatch, label) { Trial = true }.Run(); }
+            finally { ledger?.EndRun(key, false); }
+        }
     }
 }

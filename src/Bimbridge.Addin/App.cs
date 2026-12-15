@@ -86,6 +86,7 @@ namespace Bimbridge.Addin
                 Runtime.Sessions = sessions;
                 Runtime.RevitVersion = revitVersion;
                 Runtime.Tracker = _tracker;
+                _tracker.Changes.Changed += Runtime.MarkDirty;
                 Runtime.Journal = _journal;
                 Runtime.Config = config;
                 Runtime.BlockDynamicCode = config.BlockDynamicCode;
@@ -202,6 +203,19 @@ namespace Bimbridge.Addin
                 actions.AddItem(Tile("BimbridgeCad", "CAD →\nRevit", typeof(CadCommand), Icons.Glyph.Cad,
                     "Bring AutoCAD blocks into Revit as families, symbols and details, with a preview first.",
                     "Opens the CAD → Revit window with the connected AutoCAD and the blocks marked there with Send to Revit."));
+
+                // Changes (Change Lens): paint what the AI did in the active view, one execution per press, and remove it.
+                var changes = app.CreateRibbonPanel(TabName, "Changes");
+                Runtime.PaintButton = changes.AddItem(Tile("BimbridgePaintChanges", "Paint\nchanges", typeof(PaintChangesCommand), Icons.Glyph.Paint,
+                    "Color in the active view what the AI created (green) and modified (amber).",
+                    "Each press paints the next AI execution that is not painted yet, oldest first. In Hold mode every approved plan is one execution, " +
+                    "so you can paint them one by one in the order you applied them. Only the view's per-element overrides change: no views, worksets " +
+                    "or parameters are created, and Unpaint restores the previous look.",
+                    anyTime: false)) as PushButton;
+                Runtime.UnpaintButton = changes.AddItem(Tile("BimbridgeUnpaintChanges", "Unpaint", typeof(UnpaintChangesCommand), Icons.Glyph.Unpaint,
+                    "Remove the colors of the last painted execution.",
+                    "Restores each element's previous overrides in the view where it was painted. Press again to go back one more execution.",
+                    anyTime: false)) as PushButton;
 
                 // Model: work on the current model.
                 var model = app.CreateRibbonPanel(TabName, "Model");
