@@ -121,6 +121,9 @@ namespace Bimbridge.Protocol
             R("clash.show", Where.Revit, true, "issue=<n> context=3ft capture=true", "cropped 3D view of an issue", Permissions.Ui);
             // §15 acceptance metrics
             R("metrics.begin", Where.Bridge, false, "run=", "start an acceptance run"); R("metrics.note", Where.Bridge, false, "run= manual=1 detected= corrected= difference=", "record events");
+            // 2.1 assistant
+            R("index.snapshot", Where.Revit, false, "sections=views,sheets,families,levels,electrical,worksets,links,categories", "compact model index for the assistant (incremental by revision)");
+            R("ui.show", Where.Revit, false, "ids= zoom=true", "select and zoom to elements in the active view (no model change)", Permissions.Read);
             R("metrics.end", Where.Bridge, false, "run=", "finish and write acceptance_runs.jsonl");
         }
 

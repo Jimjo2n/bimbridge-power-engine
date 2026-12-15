@@ -43,12 +43,13 @@ namespace Bimbridge.Addin.Revit.Volta
     /// <summary>Second half of the verb table, filled by the other Volta files.</summary>
     public static partial class VoltaRegistry
     {
-        public static void RegisterAll() { RegisterFamilies(); RegisterTransfer(); RegisterRuntime(); RegisterStandards(); RegisterGeometry(); }
+        public static void RegisterAll() { RegisterFamilies(); RegisterTransfer(); RegisterRuntime(); RegisterStandards(); RegisterGeometry(); RegisterAssistImpl(); }
         static partial void RegisterFamiliesImpl();
         static partial void RegisterTransferImpl();
         static partial void RegisterRuntimeImpl();
         static partial void RegisterStandardsImpl();
         static partial void RegisterGeometryImpl();
+        static partial void RegisterAssistImpl();
         private static void RegisterFamilies() => RegisterFamiliesImpl();
         private static void RegisterTransfer() => RegisterTransferImpl();
         private static void RegisterRuntime() => RegisterRuntimeImpl();

@@ -99,14 +99,19 @@ namespace Bimbridge.Assistant
 
         private static string ThreadId(Dictionary<string, object> r) => r.TryGetValue("thread", out var t) && t is Dictionary<string, object> td ? Arg.GetString(td, "id") : Arg.GetString(r, "threadId");
 
-        public async Task Send(Conversation c, string userText, ContextManifest ctx, BimTools tools, IEvents ev, CancellationToken ct)
+        public async Task Send(ToolHost.Turn turn, string userText, ToolHost tools, CancellationToken ct)
         {
+            var c = turn.Conversation; var ctx = turn.Context; var ev = turn.Events;
             await Start(ct).ConfigureAwait(false);
+            var seed = "";
             if (c.ProviderThreadId == null)
             {
                 var prm = new Dictionary<string, object> { ["developerInstructions"] = Prompt.System, ["approvalPolicy"] = "on-request", ["sandbox"] = "read-only" };
                 if (c.Model != null) prm["model"] = c.Model;
                 c.ProviderThreadId = ThreadId(await Call("thread/start", prm, ct).ConfigureAwait(false));
+                // Switched from another provider: carry the conversation so far.
+                if (c.Messages.Count > 0)
+                    seed = "Conversation so far (from another assistant):\n" + string.Join("\n", c.Messages.Select(m => (m["role"] as string == "user" ? "Person: " : "Assistant: ") + (m.TryGetValue("text", out var tx) ? tx : ""))) + "\n\n";
             }
             else await Call("thread/resume", new Dictionary<string, object> { ["threadId"] = c.ProviderThreadId }, ct).ConfigureAwait(false);
 
@@ -119,6 +124,7 @@ namespace Bimbridge.Assistant
                 switch (method)
                 {
                     case "item/agentMessage/delta": var d = Arg.GetString(p, "delta"); if (d != null) { text.Append(d); ev.Text(c.Id, d); } break;
+                    case "turn/started": ev.Status(c.Id, "Working"); break;
                     case "item/completed":
                         if (p?.TryGetValue("item", out var it) == true && it is Dictionary<string, object> item && (Arg.GetString(item, "type") ?? "").Contains("mcpToolCall"))
                             ev.Tool(c.Id, Arg.GetString(item, "tool") + " " + Json.Write(item.TryGetValue("arguments", out var a) ? a : null), Json.Write(item.TryGetValue("result", out var r) ? r : null), false);
@@ -128,18 +134,19 @@ namespace Bimbridge.Assistant
                     case "error": ev.Error(c.Id, Json.Write(p)); break;
                 }
             };
-            var turn = await Call("turn/start", new Dictionary<string, object>
+            var started = await Call("turn/start", new Dictionary<string, object>
             {
                 ["threadId"] = c.ProviderThreadId,
-                ["input"] = new List<object> { new Dictionary<string, object> { ["type"] = "text", ["text"] = ctx.Text() + "\n\n" + userText } },
+                ["input"] = new List<object> { new Dictionary<string, object> { ["type"] = "text", ["text"] = seed + ctx.Text() + (turn.Memory.PromptBlock(turn.Project) is string mem && mem.Length > 0 ? "\n\n" + mem : "") + "\n\n" + userText } },
             }, ct).ConfigureAwait(false);
             using (ct.Register(() =>
             {
-                var tid = turn.TryGetValue("turn", out var t) && t is Dictionary<string, object> td ? Arg.GetString(td, "id") : null;
+                var tid = started.TryGetValue("turn", out var t0) && t0 is Dictionary<string, object> td0 ? Arg.GetString(td0, "id") : null;
                 _ = Call("turn/interrupt", new Dictionary<string, object> { ["threadId"] = c.ProviderThreadId, ["turnId"] = tid }, CancellationToken.None);
                 done.TrySetCanceled();
             }))
                 await done.Task.ConfigureAwait(false);
+            if (turn.Task != null && turn.Task.Absorb(text.ToString())) { turn.Tasks.Save(turn.Task); ev.TaskChanged(turn.Task); }
             c.Messages.Add(new Dictionary<string, object> { ["role"] = "user", ["text"] = userText, ["at"] = DateTime.UtcNow.ToString("o") });
             c.Messages.Add(new Dictionary<string, object> { ["role"] = "assistant", ["text"] = text.ToString(), ["at"] = DateTime.UtcNow.ToString("o") });
             ev.Done(c.Id, new Dictionary<string, object> { ["thread"] = c.ProviderThreadId, ["billing"] = "ChatGPT plan of the signed-in person" });
