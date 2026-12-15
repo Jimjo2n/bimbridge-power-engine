@@ -76,6 +76,7 @@ namespace Bimbridge.Addin.Ui.Studio
             rail.Children.Add(NavItem(StudioPage.Queue, Icons.Glyph.Queue, "Change queue"));
             rail.Children.Add(NavItem(StudioPage.Cad, Icons.Glyph.Cad, "CAD to Revit"));
             rail.Children.Add(NavItem(StudioPage.Activity, Icons.Glyph.Activity, "Activity"));
+            rail.Children.Add(NavItem(StudioPage.Assistant, Icons.Glyph.Agents, "Assistant"));
             var dock = new DockPanel { Background = B(Rail), LastChildFill = true };
             var bottom = new StackPanel { Margin = new Thickness(0, 0, 0, 14), HorizontalAlignment = HorizontalAlignment.Center };
             bottom.Children.Add(RailButton(Icons.Glyph.Settings, "Settings", () => StudioActions.Run(app => SettingsWindow.Show(app))));
@@ -166,6 +167,7 @@ namespace Bimbridge.Addin.Ui.Studio
                     case StudioPage.Queue: content = QueuePage(s); break;
                     case StudioPage.Cad: content = CadPage(); break;
                     case StudioPage.Activity: content = ActivityPage(s); break;
+                    case StudioPage.Assistant: if (_page.Content == AssistantPage.Instance) return; content = AssistantPage.Instance; break;
                     default: content = HomePage(s); break;
                 }
             }
