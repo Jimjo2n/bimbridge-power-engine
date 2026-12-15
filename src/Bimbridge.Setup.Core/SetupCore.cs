@@ -269,6 +269,9 @@ namespace Bimbridge.Setup
                 Record(n, target, manifest);
                 peFiles++;
             }
+            // 2.3: the in-Revit Assistant was removed; drop what 2.1 left behind.
+            var oldAssistant = Path.Combine(_p.BinDir, "assistant");
+            if (Directory.Exists(oldAssistant)) try { Directory.Delete(oldAssistant, true); _log("Old Assistant removed"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             _log("Bridge installed in " + _p.BinDir + (peFiles > 0 ? " (Power Engine: " + peFiles + " files)" : ""));
 
             // 2b) 1.1 AutoCAD bundle (one for every AutoCAD year)

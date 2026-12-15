@@ -7,7 +7,7 @@ namespace Bimbridge.Protocol
 {
     /// <summary>
     /// 2.0 "Volta": the verbs of the scope (visual.audit, electrical.panel_audit, cad.align …). One registry shared by the bridge,
-    /// the Revit add-in and the Assistant so classification (read/write), permission and where a verb runs never disagree.
+    /// the Revit add-in and the bridge so classification (read/write), permission and where a verb runs never disagree.
     /// A verb that can write only writes with apply=true; without it every verb is a preview.
     /// </summary>
     public static class VoltaVerbs
@@ -121,8 +121,8 @@ namespace Bimbridge.Protocol
             R("clash.show", Where.Revit, true, "issue=<n> context=3ft capture=true", "cropped 3D view of an issue", Permissions.Ui);
             // §15 acceptance metrics
             R("metrics.begin", Where.Bridge, false, "run=", "start an acceptance run"); R("metrics.note", Where.Bridge, false, "run= manual=1 detected= corrected= difference=", "record events");
-            // 2.1 assistant
-            R("index.snapshot", Where.Revit, false, "sections=views,sheets,families,levels,electrical,worksets,links,categories", "compact model index for the assistant (incremental by revision)");
+            // model index and on-screen pointing (any MCP client)
+            R("index.snapshot", Where.Revit, false, "sections=views,sheets,families,levels,electrical,worksets,links,categories", "compact model index for the agent (incremental by revision)");
             R("ui.show", Where.Revit, false, "ids= zoom=true", "select and zoom to elements in the active view (no model change)", Permissions.Read);
             R("metrics.end", Where.Bridge, false, "run=", "finish and write acceptance_runs.jsonl");
         }
@@ -138,7 +138,7 @@ namespace Bimbridge.Protocol
             return v.CanWrite && Arg.GetBool(args, "apply") == true;
         }
 
-        /// <summary>One line per group, for guides and the Assistant's tool description.</summary>
+        /// <summary>One line per group, for guides and the tool description.</summary>
         public static string Overview() => string.Join("\n", List.GroupBy(v => v.Group).Select(g => g.Key + ": " + string.Join(" | ", g.Select(v => v.Name.Substring(g.Key.Length + 1)))));
     }
 }

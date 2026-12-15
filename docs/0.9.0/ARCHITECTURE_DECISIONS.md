@@ -1,6 +1,6 @@
 # Architecture decisions (consolidated Power Engine revision)
 
-The technical background is kept in the versioned architecture and reliability records. See [ADR 0.6.1](../0.6.1/ADR_0.6.1.md) and [reliability](../0.6.1/RELIABILITY_MODEL_0.6.1.md).
+Earlier architecture and reliability records (0.5–0.8) were removed in 2.3; they remain in the git history.
 
 - **D37 — Dynamic C# by default with a single control.** `DynamicCodePolicy` and the `bloquear_inyeccion_csharp` config. Replaces «Trusted code» (4 h) and SHA authorization in `exec`. The trust boundary is the user's pipe plus the levels; no listener is opened.
 - **D38 — Rebranding of visible surfaces only.** `Protocol.Brand` concentrates the texts; technical identifiers kept the previous name. Superseded by D39.

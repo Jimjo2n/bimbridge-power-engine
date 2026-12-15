@@ -2,9 +2,7 @@
 
 # BIMBRIDGE: Volta
 
-> **2.1.0**: one `volta` tool for visual QC, electrical, CAD, families, sheets, standards and 3D QC, plus the Volta Assistant inside Revit (live model index, canvas captures, memory, unattended tasks, review and undo). See [docs/VOLTA.md](docs/VOLTA.md).
-
-<img src="docs/assets/github-assistant.svg" width="760" height="280" alt="Volta Assistant inside Revit">
+> **2.1.0**: one `volta` tool for visual QC, electrical, CAD, families, sheets, standards and 3D QC. **2.3** removes the in-Revit Assistant: use Claude or Codex through MCP. See [docs/VOLTA.md](docs/VOLTA.md).
 
 **Local runtime for agent-driven BIM automation in Autodesk Revit.** BIMBRIDGE exposes the Revit API through MCP over stdio and Windows named pipes. Its C# add-in dispatches API work on Revit’s main thread through `ExternalEvent`, while Power Engine prepares geometry, document data and typed plans outside Revit.
 
@@ -53,7 +51,7 @@
 
 <img src="docs/assets/task-evidence.png" width="960" height="420" alt="Recorded offline task simulation with 990 confirmed and 10 reverted units, revision 18, ">
 
-*Recorded output from the 1,000-unit simulated task fixture. The visual reproduces selected fields from the checked-in output.* [Inspect the original JSON](docs/evidencia/resumen_tarea_1000.json)
+*Recorded output from the 1,000-unit simulated task fixture. The visual reproduces selected fields from the checked-in output.*
 
 ## Technical catalog
 

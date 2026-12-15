@@ -19,7 +19,7 @@ namespace Bimbridge.Addin
 {
     /// <summary>
     /// Entry point that Revit loads through the Bimbridge.addin manifest.
-    /// Starts without prompts (section 5.1), adds the "BIMBRIDGE" tab to the ribbon and registers the Studio pane.
+    /// Starts without prompts (section 5.1), adds the "BIMBRIDGE" tab to the ribbon.
     /// If anything fails at startup it is logged and Revit carries on normally: the MCP never stops Revit from opening.
     /// </summary>
     public sealed class App : IExternalApplication
@@ -92,7 +92,6 @@ namespace Bimbridge.Addin
                 Runtime.StartedUtc = DateTime.UtcNow;
                 Runtime.Log = Log;
                 CreateRibbon(app);
-                Ui.Studio.StudioPane.Register(app, Log);
                 app.Idling += OnIdling;
                 app.ViewActivated += OnViewActivated;
                 _tracker.DocumentHandleClosed += handle =>
@@ -154,10 +153,8 @@ namespace Bimbridge.Addin
         private const string TabName = "BIMBRIDGE";
 
         /// <summary>
-        /// 1.2 ribbon: one BIMBRIDGE tab with five panels and one visual language (black tiles with a colored glyph, the
-        /// brand mark as the Studio launcher). BIMBRIDGE: the Studio launcher with the live state dot. Live: Agents, Queue,
-        /// Pause. Actions: Tools, Activity, CAD → Revit (open Studio on that page). Model: Copy ID, Mode, Authorize.
-        /// System: Version (update), Settings, Help, and Update from ZIP in the slide-out. Icons are drawn in code and
+        /// Ribbon (2.3, no Studio panel): one BIMBRIDGE tab. Live: Agents, Queue, Pause. Actions: CAD → Revit.
+        /// Model: Copy ID, Mode, Authorize. System: Version (update), Settings, Help, and Update from ZIP in the slide-out. Icons are drawn in code and
         /// refreshed on Idling according to the current state.
         /// </summary>
         private void CreateRibbon(UIControlledApplication app)
@@ -183,14 +180,6 @@ namespace Bimbridge.Addin
                 PushButtonData Tile(string id, string text, Type cmd, Icons.Glyph g, string tip, string longTip, bool anyTime = true)
                     => Btn(id, text, cmd, tip, longTip, Icons.Tile(g, 32), Icons.Tile(g, 16), anyTime);
 
-                // BIMBRIDGE: the launcher.
-                var main = app.CreateRibbonPanel(TabName, "BIMBRIDGE");
-                Runtime.StudioButton = main.AddItem(Btn("BimbridgeStudio", "Studio", typeof(Ui.Studio.StudioCommand),
-                    "Open BIMBRIDGE Studio: state, agents, tools, change queue and activity in one panel.",
-                    "The dot shows the state: green ready, red something waits for you (queue or authorization), amber AI paused, grey no AI connected. " +
-                    "Studio docks inside Revit; drag it to float it or move it to another monitor.",
-                    Icons.Launcher(Theme.Slate, 32), Icons.Launcher(Theme.Slate, 16))) as PushButton;
-
                 // Live: what is happening now.
                 var live = app.CreateRibbonPanel(TabName, "Live");
                 var liveItems = live.AddStackedItems(
@@ -208,17 +197,11 @@ namespace Bimbridge.Addin
                 Runtime.QueueButton = liveItems[1] as PushButton;
                 Runtime.PauseButton = liveItems[2] as PushButton;
 
-                // Actions: open Studio on a page.
+                // Actions.
                 var actions = app.CreateRibbonPanel(TabName, "Actions");
-                actions.AddItem(Tile("BimbridgeTools", "Tools", typeof(Ui.Studio.StudioToolsCommand), Icons.Glyph.Tools,
-                    "Browse every typed operation BIMBRIDGE can run, by category.",
-                    "Search the operations (tags, sheets, conduit, worksets…), read what each one does and copy a ready request to paste into Claude or Codex."));
-                actions.AddItem(Tile("BimbridgeActivity", "Activity", typeof(Ui.Studio.StudioActivityCommand), Icons.Glyph.Activity,
-                    "Who did what, and how fast.",
-                    "Recent operations by agent with their result and time, running jobs and Power Engine figures."));
-                actions.AddItem(Tile("BimbridgeCad", "CAD →\nRevit", typeof(Ui.Studio.StudioCadCommand), Icons.Glyph.Cad,
+                actions.AddItem(Tile("BimbridgeCad", "CAD →\nRevit", typeof(CadCommand), Icons.Glyph.Cad,
                     "Bring AutoCAD blocks into Revit as families, symbols and details, with a preview first.",
-                    "Shows the flow (pick, preview, map layers, create) and opens the CAD → Revit window with the connected AutoCAD and the blocks marked there with Send to Revit."));
+                    "Opens the CAD → Revit window with the connected AutoCAD and the blocks marked there with Send to Revit."));
 
                 // Model: work on the current model.
                 var model = app.CreateRibbonPanel(TabName, "Model");

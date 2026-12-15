@@ -22,9 +22,6 @@ namespace Bimbridge.Addin.Ui
             root.Children.Add(header);
 
             var body = new StackPanel();
-            body.Children.Add(Item(Icons.Launcher(Icons.StateReady, 32), "Studio",
-                "Opens BIMBRIDGE Studio, docked inside Revit: state, agents, tools, change queue, CAD → Revit and activity in one place. " +
-                "The dot shows the state: green ready, red something waits for you, amber paused, grey no AI connected."));
             body.Children.Add(Item(Icons.Tile(Icons.Glyph.Agents, 32, 0, Icons.StateReady), "Agents",
                 "Shows which AIs are connected, what they can do and what they did, in plain words."));
             body.Children.Add(Item(Icons.Tile(Icons.Glyph.Pause, 32), "Pause AI",
@@ -33,8 +30,8 @@ namespace Bimbridge.Addin.Ui
                 "Live: the changes you approve in the conversation are applied immediately. Hold: changes wait in a queue saved on disk and the model is not touched; the queue survives Revit closing or crashing."));
             body.Children.Add(Item(Icons.Tile(Icons.Glyph.Queue, 32, 3), "Queue",
                 "Review each change (before and after) and choose which ones to apply or discard. If something changed while it was waiting, that change is skipped and the AI is told. Each plan is undone with one Ctrl+Z."));
-            body.Children.Add(Item(Icons.Tile(Icons.Glyph.Tools, 32), "Tools and Activity",
-                "Tools lists every typed operation by category, with a ready request to copy. Activity shows who did what and how fast."));
+            body.Children.Add(Item(Icons.Tile(Icons.Glyph.Cad, 32), "CAD → Revit",
+                "Opens the CAD → Revit window: blocks marked in AutoCAD with Send to Revit, with a preview before creating anything."));
             body.Children.Add(Item(Icons.Update(1, 32), "Version / Update",
                 "When someone gives you a new installer, drop it in Downloads or on the Desktop (without opening it). The button turns green: press it and it gets ready to install when Revit closes, " +
                 "with the same options; it takes effect when Revit restarts. Old installers go to the Recycle Bin and you can go back to the previous version."));

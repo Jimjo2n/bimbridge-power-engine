@@ -12,13 +12,13 @@ namespace Bimbridge.Addin.Revit.Volta
     {
         static partial void RegisterAssistImpl()
         {
-            VoltaDispatch.Register("index.snapshot", AssistRevit.Index);
-            VoltaDispatch.Register("ui.show", AssistRevit.Show);
+            VoltaDispatch.Register("index.snapshot", IndexRevit.Index);
+            VoltaDispatch.Register("ui.show", IndexRevit.Show);
         }
     }
 
-    /// <summary>2.1: what the assistant keeps about the open model (one cheap read, then kept by revision) and pointing at elements on screen.</summary>
-    public static class AssistRevit
+    /// <summary>2.1: what an agent keeps about the open model (one cheap read, then kept by revision) and pointing at elements on screen.</summary>
+    public static class IndexRevit
     {
         public static Dictionary<string, object> Index(VoltaContext c)
         {
