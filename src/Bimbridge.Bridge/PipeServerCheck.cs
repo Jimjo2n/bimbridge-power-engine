@@ -12,21 +12,27 @@ namespace Bimbridge.Bridge
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool GetNamedPipeServerProcessId(IntPtr pipe, out uint serverPid);
 
-        public static string Verify(NamedPipeClientStream pipe, int expectedPid)
+        public static string Verify(NamedPipeClientStream pipe, int expectedPid, string host = "revit")
         {
             if (!OperatingSystem.IsWindows() || expectedPid <= 0) return null; // does not apply in tests without Windows
             if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle.DangerousGetHandle(), out var pid))
                 return "could not identify the pipe server (error " + Marshal.GetLastWin32Error() + ")";
-            return Judge((int)pid, expectedPid, ProcessName((int)pid));
+            return Judge((int)pid, expectedPid, ProcessName((int)pid), host);
         }
 
         /// <summary>Pure rule (tested without Windows).</summary>
-        public static string Judge(int actualPid, int expectedPid, string processName)
+        /// <param name="host">2.0 (scope §11.1): channels are separated per application. "revit" accepts Revit.exe, "acad" accepts
+        /// acad.exe / accoreconsole.exe. Before 2.0 every channel demanded Revit, so AutoCAD pipes were rejected.</param>
+        public static string Judge(int actualPid, int expectedPid, string processName, string host = "revit")
         {
-            if (actualPid != expectedPid) return "the pipe is served by process " + actualPid + ", not the announced Revit (" + expectedPid + "): connection rejected";
-            if (!string.Equals(processName, "Revit", StringComparison.OrdinalIgnoreCase)) return "the pipe server is not Revit (" + processName + "): connection rejected";
+            var app = HostApp(host);
+            if (actualPid != expectedPid) return "the pipe is served by process " + actualPid + ", not the announced " + app.label + " (" + expectedPid + "): connection rejected";
+            if (!Array.Exists(app.processes, p => string.Equals(processName, p, StringComparison.OrdinalIgnoreCase))) return "the pipe server is not " + app.label + " (" + processName + "): connection rejected";
             return null;
         }
+
+        public static (string label, string[] processes) HostApp(string host) =>
+            string.Equals(host, "acad", StringComparison.OrdinalIgnoreCase) ? ("AutoCAD", new[] { "acad", "accoreconsole" }) : ("Revit", new[] { "Revit" });
 
         private static string ProcessName(int pid)
         {
