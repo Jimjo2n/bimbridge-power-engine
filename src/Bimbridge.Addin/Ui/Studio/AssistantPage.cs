@@ -76,7 +76,7 @@ namespace Bimbridge.Addin.Ui.Studio
         private static string ExePath()
         {
             var dir = Path.GetDirectoryName(typeof(AssistantPage).Assembly.Location) ?? "";
-            foreach (var c in new[] { Path.Combine(dir, "assistant", "Bimbridge.Assistant.exe"), Path.Combine(dir, "..", "assistant", "Bimbridge.Assistant.exe"), Path.Combine(dir, "Bimbridge.Assistant.exe") })
+            foreach (var c in new[] { Path.Combine(dir, "assistant", "Bimbridge.Assistant.exe"), Path.Combine(dir, "..", "assistant", "Bimbridge.Assistant.exe"), Path.Combine(dir, "Bimbridge.Assistant.exe"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bimbridge", "bin", "assistant", "Bimbridge.Assistant.exe") })
                 if (File.Exists(c)) return Path.GetFullPath(c);
             return null;
         }

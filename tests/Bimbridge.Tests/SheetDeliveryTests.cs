@@ -69,8 +69,8 @@ namespace Bimbridge.Tests
         [Fact]
         public void TestModeProposesOnlyWhatWasCreatedAndNotKept()
         {
-            var t = TestMode.Begin("doc-1", "ONE TAMPA", 1000, @"C:\b\copy.rvt", new[] { "Views" }, _dir);
-            Assert.Throws<InvalidOperationException>(() => TestMode.Begin("doc-1", "ONE TAMPA", 1000, null, null, _dir));
+            var t = TestMode.Begin("doc-1", "SAMPLE MODEL", 1000, @"C:\b\copy.rvt", new[] { "Views" }, _dir);
+            Assert.Throws<InvalidOperationException>(() => TestMode.Begin("doc-1", "SAMPLE MODEL", 1000, null, null, _dir));
             var tmp = TestMode.Temporary(TestMode.Read("doc-1", _dir), new[] { (999L, "Lines"), (1001L, "Lines"), (1002L, "Views"), (1003L, "Text Notes") });
             Assert.Equal(new long[] { 1001, 1003 }, tmp);
             TestMode.End("doc-1", _dir);

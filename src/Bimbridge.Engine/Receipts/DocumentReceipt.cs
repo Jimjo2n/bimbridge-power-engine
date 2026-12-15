@@ -6,7 +6,7 @@ using Bimbridge.Protocol;
 namespace Bimbridge.Engine.Receipts
 {
     /// <summary>
-    /// R3 (CONVERA, 2026-12-09): a "partial" answer said another document changed while the receipt showed zero changes in the
+    /// R3 (field report, 2026-12-09): a "partial" answer said another document changed while the receipt showed zero changes in the
     /// target, so the agent had to query the model again before retrying. This block says, per document, what persisted, whether
     /// the batch was rolled back completely, and whether repeating it is safe. Added next to the existing fields; nothing removed.
     /// </summary>

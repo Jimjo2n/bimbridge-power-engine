@@ -15,7 +15,7 @@ using Bimbridge.Protocol;
 namespace Bimbridge.Addin.Revit
 {
     /// <summary>
-    /// 1.1 (CONVERA 2–7) read-only checks: group_diagnose, legend_plan, sheet_print, overrides, pdf, delivery, test_begin,
+    /// 1.1 (Field report 2–7) read-only checks: group_diagnose, legend_plan, sheet_print, overrides, pdf, delivery, test_begin,
     /// test_end, library. The ones that change something return ops for "plan" instead of changing the model here.
     /// </summary>
     public sealed partial class RequestHandler
@@ -104,7 +104,7 @@ namespace Bimbridge.Addin.Revit
             Dictionary<string, object> plan;
             try { plan = LegendLayout.Plan(Arg.GetString(a, "name") ?? "LEGEND", rows, widths, OpCatalog.Number(a, "row_height", "legend_plan") ?? 0.4, (int)(Arg.GetLong(a, "scale") ?? 48), Arg.GetString(a, "header"), merges); }
             catch (ArgumentException ex) { throw new QueryException("legend_plan: " + ex.Message); }
-            // the plan's graphics per type (CONVERA: a black override on the legend while the plan used the style)
+            // the plan's graphics per type (field report: a black override on the legend while the plan used the style)
             var graphics = new List<object>();
             foreach (var u in used.Values)
             {

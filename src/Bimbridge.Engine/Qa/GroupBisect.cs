@@ -6,7 +6,7 @@ using System.Linq;
 namespace Bimbridge.Engine.Qa
 {
     /// <summary>
-    /// R2 (CONVERA, E04 point 1-A-08): NewGroup threw SEHException after editing a group's members. Finds which members make a
+    /// R2 (field report, E04 point 1-A-08): NewGroup threw SEHException after editing a group's members. Finds which members make a
     /// set ungroupable: first members that fail on their own, then members whose removal makes the rest groupable. Every test is
     /// expected to run inside a transaction the caller rolls back.
     /// </summary>

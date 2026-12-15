@@ -6,7 +6,7 @@ using System.Linq;
 namespace Bimbridge.Engine.Cad
 {
     /// <summary>
-    /// CONVERA 4: notes ended up on top of each other after moving CAD text boxes, and a legend carried a black override while
+    /// Field report 4: notes ended up on top of each other after moving CAD text boxes, and a legend carried a black override while
     /// its symbols used the plan's style. Overlaps are measured at print size (paper inches), not in model space.
     /// </summary>
     public static class SheetQc
@@ -57,7 +57,7 @@ namespace Bimbridge.Engine.Cad
     }
 
     /// <summary>
-    /// CONVERA 3: legend table with 2–3 columns and merged cells, generated as ops (legend_create, legend_component, detail_line,
+    /// Field report 3: legend table with 2–3 columns and merged cells, generated as ops (legend_create, legend_component, detail_line,
     /// text_note) so it is reviewed and applied like any plan. Distances in paper inches are converted with the view scale.
     /// </summary>
     public static class LegendLayout

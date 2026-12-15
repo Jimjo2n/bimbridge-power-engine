@@ -66,6 +66,11 @@ foreach ($v in 2022..2027) {
 foreach ($v in 2025..2027) { Run "dotnet build src/Bimbridge.Addin -c Release -p:RevitVersion=$v -v q" }
 Run "dotnet publish src/Bimbridge.Bridge -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/bridge"
 Run "dotnet publish src/Bimbridge.AgentHost -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/bridge"
+Run "dotnet publish src/Bimbridge.Assistant -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/bridge/assistant"
+# 2.0 Volta: Claude Desktop extension (.mcpb)
+Remove-Item -Recurse -Force dist/mcpb -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force dist/mcpb/server | Out-Null
+Copy-Item packaging/mcpb/manifest.json dist/mcpb/; Copy-Item dist/bridge/Bimbridge.Bridge.exe dist/mcpb/server/
+Compress-Archive -Force -Path dist/mcpb/* -DestinationPath dist/bimbridge-volta.zip; Move-Item -Force dist/bimbridge-volta.zip dist/bimbridge-volta.mcpb
 
 $pe = "dist/bridge/power_engine"
 New-Item -ItemType Directory -Force $pe | Out-Null

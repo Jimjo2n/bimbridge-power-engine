@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0: BIMBRIDGE Volta
+
+Compiled offline for Revit 2022–2027 and AutoCAD; nothing new has run inside Revit or AutoCAD yet. See [docs/VOLTA.md](docs/VOLTA.md).
+
+- **One new MCP tool, `volta`,** with verbs for print-scale visual QC, electrical wiring and panels, CAD analysis (effective block names, alignment with residuals, circuits from lines, revision compare), family creation and library indexing, project transfer and diff, sheet layout, automatic dimensions, host sections and legends, caches and batches, named selections, versioned reviewed recipes, verified execution states, dialog handling by policy, checkpoints, AutoCAD reads, standards profiles in YAML and 3D QC with clash views. Writes only with `apply=true`.
+- **Separate channels for Revit and AutoCAD** (`BIMBRIDGE.Revit.<PID>`, `BIMBRIDGE.AutoCAD.<PID>`) with announced capabilities; AutoCAD is no longer rejected as "not Revit".
+- **Assistant inside Revit:** Studio › Assistant with Claude (company-managed API key) or ChatGPT (the person's own sign-in through Codex), modes, separate edit/delete/sync/publish permissions, conversations per provider and model, corporate policy with spend limits. Runs in its own process.
+- **Claude Desktop extension** (`bimbridge-volta.mcpb`).
+- Includes 1.2.1 (no warning dialogs while the AI builds families).
+
 ## 1.2.1: no warning dialogs while the AI builds families
 
 - Revit no longer stops BIMBRIDGE work with warning dialogs such as "Highlighted lines overlap. Lines may not form closed loops." While BIMBRIDGE work runs, warnings from transactions without BIMBRIDGE's failure log (family documents, `exec tx=none`, EditFamily/LoadFamily) are deleted and returned in the response as `warnings_silenced`. Errors are never silenced. Outside BIMBRIDGE work Revit behaves as before.

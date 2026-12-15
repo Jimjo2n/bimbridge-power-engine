@@ -210,7 +210,7 @@ namespace Bimbridge.AcadAddin
         }
 
         /// <summary>
-        /// CONVERA 5: extract a detail (by window, layers or handles) to its own DWG with a base point, so Revit imports it as one
+        /// Field report 5: extract a detail (by window, layers or handles) to its own DWG with a base point, so Revit imports it as one
         /// vector unit. Reports what could not go (proxies, OLE, images).
         /// </summary>
         public static Dictionary<string, object> Wblock(Document doc, IDictionary<string, object> a)

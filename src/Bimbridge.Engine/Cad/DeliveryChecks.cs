@@ -11,7 +11,7 @@ using Bimbridge.Protocol;
 
 namespace Bimbridge.Engine.Cad
 {
-    /// <summary>CONVERA 7: the PDF was verified outside Revit. Pages, sheet sizes and colour use, read from the file itself.</summary>
+    /// <summary>Field report 7: the PDF was verified outside Revit. Pages, sheet sizes and colour use, read from the file itself.</summary>
     public static class PdfCheck
     {
         // shortcut: reads uncompressed object headers and samples colour operators in uncompressed streams; compressed content
@@ -99,7 +99,7 @@ namespace Bimbridge.Engine.Cad
     }
 
     /// <summary>
-    /// CONVERA 7: explicit test mode. Remembers the highest element id when the test starts (Revit ids grow within a document),
+    /// Field report 7: explicit test mode. Remembers the highest element id when the test starts (Revit ids grow within a document),
     /// the backup file and what to keep; at the end, what was created since then (minus what is kept) is proposed for deletion
     /// as a normal plan. Sync is refused while a test is open.
     /// </summary>
@@ -143,7 +143,7 @@ namespace Bimbridge.Engine.Cad
     }
 
     /// <summary>
-    /// CONVERA 6: family search was limited because no folder was authorized. Libraries are registered explicitly
+    /// Field report 6: family search was limited because no folder was authorized. Libraries are registered explicitly
     /// (%APPDATA%\Bimbridge\libraries.json) and indexed (name, folder, size, date, hash) for search by words.
     /// </summary>
     public static class FamilyLibrary
