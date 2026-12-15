@@ -122,7 +122,7 @@ namespace Bimbridge.Tests
             var old = Path.Combine(_p.BinDir, "assistant");
             Directory.CreateDirectory(old);
             File.WriteAllText(Path.Combine(old, "Bimbridge.Assistant.exe"), "x");
-            core.Install(Payload(), new InstallOptions { Versions = { "2024" }, Levels = "R" }, "2.3.0");
+            core.Install(Payload(), new InstallOptions { Versions = { "2024" }, Levels = "R" }, "2.4.0");
             Assert.False(Directory.Exists(old));
             Assert.True(File.Exists(_p.BridgeExe));
         }
