@@ -212,11 +212,17 @@ namespace Bimbridge.Addin
                     "Opens the sheet that holds the view with the latest AI change and selects the elements. If the view is not on a sheet, " +
                     "opens the view and zooms to them. Press again within a minute to step back through earlier changes. Read-only: never changes the model.",
                     anyTime: false));
-                agent.AddItem(Tile("BimbridgeCopyProjectId", "Copy\nproject ID", typeof(CopyProjectIdCommand), Icons.Glyph.ProjectId,
-                    "Copy a short ID of this model to cite it in your AI chat.",
-                    "Copies [BIMBRIDGE project BB-XXXX · model · dN]. Paste it so the agent works on THIS model when several Revit files are open. " +
-                    "The ID is stable: it comes from the model's Project Information, so it survives Save As and sync.",
-                    anyTime: false));
+                agent.AddStackedItems(
+                    Tile("BimbridgeCopyProjectId", "Copy project ID", typeof(CopyProjectIdCommand), Icons.Glyph.ProjectId,
+                        "Copy a short ID of this model to cite it in your AI chat.",
+                        "Copies [BIMBRIDGE project BB-XXXX · model · dN]. Paste it so the agent works on THIS model when several Revit files are open. " +
+                        "The ID is stable: it comes from the model's Project Information, so it survives Save As and sync.",
+                        anyTime: false),
+                    Tile("BimbridgeHandoff", "Hand off", typeof(HandoffCommand), Icons.Glyph.Handoff,
+                        "An agent ran out of tokens? Copy a short brief so another agent continues its work.",
+                        "Copies the agents' goal/next-step notes and the latest AI changes of this project (a few hundred tokens, not the whole conversation). " +
+                        "Paste it into Codex, Claude or a local model. The other agent can also ask for it with: continue BB-XXXX.",
+                        anyTime: false));
 
                 // Changes (Change Lens): one revision cloud per element the AI changed, from the change history.
                 var changes = app.CreateRibbonPanel(TabName, "Changes");

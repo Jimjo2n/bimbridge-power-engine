@@ -231,8 +231,13 @@ namespace Bimbridge.Engine
         public List<ChangeEntry> Load(string project)
         {
             FlushAll();
+            return ReadFile(PathOf(project));
+        }
+
+        /// <summary>Reads a history file without an instance (the bridge, for handoff). Lags the add-in by up to one flush.</summary>
+        public static List<ChangeEntry> ReadFile(string path)
+        {
             var list = new List<ChangeEntry>();
-            var path = PathOf(project);
             if (File.Exists(path))
             {
                 using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))

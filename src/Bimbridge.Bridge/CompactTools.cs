@@ -52,6 +52,7 @@ namespace Bimbridge.Bridge
                      "q <cat> lvl= t= ids= v= f= g=fields n=true digest=true timing=true s=$name elev>9 type~LT u=mm | get <ids|$x> [f=*] | " +
                      "chk lighting_audit | chk schedule_audit schedule=<id or name> | geo <recipe> <cat> lvl= | sets | job <id> | show <ids> | cap [view] color_by=categories highlight=$x | " +
                      "task status|summary|wait|units|list|recipes <id> [from=rev max=s] | guide [topic]\n" +
+                     "note <goal; next step> (leave one when they change: another agent can continue) | handoff | continue <BB-XXXX>\n" +
                      "cat: LF fixtures, LD devices, EF receptacles, EE panels, FA fire alarm. Compact text: fixed = shared value; col# = dictionary.")]
         public async Task<CallToolResult> Revit(
             McpServer server,
@@ -314,6 +315,49 @@ namespace Bimbridge.Bridge
             return text;
         }
 
+        private string _project;
+
+        /// <summary>
+        /// 2.5 handoff between agents. note: one-line goal/next step for whoever continues. handoff / continue BB-XXXX: the brief
+        /// (notes + latest AI changes) read from the files the add-in keeps; only the project id may need one ctx round trip.
+        /// </summary>
+        private async Task<(string text, byte[] image, string mime, bool error)> HandoffCommand(string verb, Command cmd, Dictionary<string, object> a, CancellationToken ct)
+        {
+            var words = cmd.Positional;
+            string project = null, title = null;
+            if (verb == "continue" && words.Count > 0 && AgentHandoff.IsProjectId(words[0])) project = words[0].ToUpperInvariant();
+            if (project == null)
+            {
+                if (_project == null || verb != "note")
+                {
+                    var resp = await _revit.CallAsync(Wire.OpContext, new Dictionary<string, object>(), ReadTimeout, ct).ConfigureAwait(false);
+                    if (resp.Data is Dictionary<string, object> d)
+                    {
+                        _project = d.TryGetValue("project", out var p) ? p as string : null;
+                        title = d.TryGetValue("document", out var t) ? t as string : null;
+                    }
+                }
+                project = _project;
+            }
+            if (project == null) return ("no project: open a model in Revit, or use continue BB-XXXX (the id from Copy project ID)", null, null, true);
+            try
+            {
+                if (verb == "note")
+                {
+                    var text = string.Join(" ", words);
+                    if (string.IsNullOrWhiteSpace(text)) text = Arg.GetString(a, "text");
+                    AgentHandoff.AddNote(project, _revit.AgentName ?? _revit.ClientName, text);
+                    return ("noted (" + project + ")", null, null, false);
+                }
+                var history = ChangeHistory.ReadFile(Path.Combine(AgentHandoff.ChangesDir, project + ".jsonl"));
+                return (AgentHandoff.Brief(project, title, ChangeHistory.Resolve(history)), null, null, false);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return (verb + ": " + ex.Message, null, null, true);
+            }
+        }
+
         private static TextContentBlock Text(string s) => new TextContentBlock { Text = s };
 
         private async Task<(string text, byte[] image, string mime, bool error)> RunLine(string line, CancellationToken ct)
@@ -348,6 +392,8 @@ namespace Bimbridge.Bridge
                     if (Arg.GetString(a, "model") is string md0 && !string.IsNullOrWhiteSpace(md0)) _revit.Model = md0;
                     break;
                 case "docs": op = Wire.OpDocs; break;
+                case "note": case "handoff": case "continue":
+                    return await HandoffCommand(verb, cmd, a, ct).ConfigureAwait(false);
                 case "fam":
                     op = Wire.OpFam;
                     var fv = Sub(0) ?? "info";
@@ -414,7 +460,7 @@ namespace Bimbridge.Bridge
                     if (!a.ContainsKey("px")) a["px"] = 1000L; // ~0.5× image tokens compared with 1400; px=1600 for detail
                     break;
                 default:
-                    return ("unknown command: " + cmd.Verb + ". Use: ctx, docs, fam, res, cat, q, get, chk, geo, sets, job, show, cap, task, guide (changes: plan, exec, act)", null, null, true);
+                    return ("unknown command: " + cmd.Verb + ". Use: ctx, docs, fam, res, cat, q, get, chk, geo, sets, job, show, cap, task, note, handoff, continue, guide (changes: plan, exec, act)", null, null, true);
             }
 
             var ipc = System.Diagnostics.Stopwatch.StartNew();

@@ -110,6 +110,33 @@ namespace Bimbridge.Addin.Ui
         }
     }
 
+    /// <summary>
+    /// 2.5 "Hand off": when an agent runs out of tokens, copy a short brief (its notes + the latest AI changes) to give to
+    /// another agent. The other agent can also get it alone with "continue BB-XXXX".
+    /// </summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class HandoffCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
+        {
+            if (!Guard.Ready()) return Result.Cancelled;
+            var doc = data.Application.ActiveUIDocument?.Document;
+            if (doc == null) { TaskDialog.Show("BIMBRIDGE", "Open a model first."); return Result.Cancelled; }
+            var tracker = Runtime.Tracker;
+            var project = tracker.ProjectIdOf(doc);
+            var extra = new List<string>();
+            if (Runtime.HeldCount > 0) extra.Add(Runtime.HeldCount + " plan(s) waiting in the Queue (Hold mode): review them before planning the same again.");
+            string brief;
+            try { brief = AgentHandoff.Brief(project, doc.Title, tracker.History.Load(project), extra); }
+            catch (Exception ex) { TaskDialog.Show("BIMBRIDGE", "Could not build the handoff: " + ex.Message); return Result.Failed; }
+            var prompt = "Continue the BIMBRIDGE work on project " + project + ". Start with: revit \"continue " + project + "\".\n\n" + brief;
+            try { System.Windows.Clipboard.SetText(prompt); }
+            catch (Exception ex) { TaskDialog.Show("BIMBRIDGE", "Could not use the clipboard (" + ex.Message + ")."); return Result.Failed; }
+            TaskDialog.Show("BIMBRIDGE", "Handoff copied. Paste it into the other agent (Codex, Claude or a local model): it continues from the notes and the latest AI changes of " + project + ".");
+            return Result.Succeeded;
+        }
+    }
+
     /// <summary>Shared by the three Log buttons: ask where to save, render the .md, offer to open the folder.</summary>
     internal static class ChangeLogExport
     {
