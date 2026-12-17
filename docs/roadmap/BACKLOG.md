@@ -18,3 +18,5 @@ All entries refer to the verified a291cc6 delivery. Incoming evidence is reporte
 | P2 | Community examples | Reproducible public/synthetic inputs with documentation |
 
 Detailed GitHub issues should link to evidence, scope, expected behavior and measurable acceptance criteria. An issue records work; it does not assert completion.
+
+> **3.0 · Nodal: Uno.** El alcance oficial de la salida pública está en [NODAL_UNO_3.0_SCOPE.md](NODAL_UNO_3.0_SCOPE.md), con brechas y fases en [NODAL_UNO_3.0_GAP_ANALYSIS.md](NODAL_UNO_3.0_GAP_ANALYSIS.md). Prevalece sobre este backlog.
