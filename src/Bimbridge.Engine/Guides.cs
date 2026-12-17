@@ -48,6 +48,8 @@ namespace Bimbridge.Engine
             "connectors, save, sync and PDF. If the task is authorized, apply without asking for confirmation on each batch; otherwise, show the diff first. " +
             "status=held = waiting in the Revit queue; do not repeat. User pause = stop.\n" +
             "9. show ids=… to point the user at the elements on screen (selects and zooms).\n" +
+            "10. Handoff: when you start a task or its next step changes, leave one line: note <goal; next step>. If you run out of tokens, " +
+            "another agent continues with continue BB-XXXX (notes + your latest changes). Starting on someone else's work: continue first.\n" +
             "Statuses: read 'warning' and follow its instruction. job waits for long jobs (job_id).";
 
         private const string Exec =

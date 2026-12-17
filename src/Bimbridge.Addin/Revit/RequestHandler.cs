@@ -323,6 +323,8 @@ namespace Bimbridge.Addin.Revit
                 rev = _tracker.For(doc)?.Rev ?? 0;
                 data["doc"] = DocRegistry.Instance.IdOf(doc);
                 data["document"] = doc.Title;
+                // 2.5: short project id (Copy project ID, change logs, handoff).
+                try { data["project"] = _tracker.ProjectIdOf(doc); } catch (Exception) { }
                 data["type"] = DocRegistry.KindOf(doc);
                 data["path"] = doc.PathName;
                 // alpha3: durable identity for typed clients (AgentHost): registry key and fingerprint, never the title.

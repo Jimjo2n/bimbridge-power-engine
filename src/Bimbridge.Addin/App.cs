@@ -74,6 +74,7 @@ namespace Bimbridge.Addin
                 _main = new MainThread(config.MainThreadBudgetMs, Log);
                 _main.Create();
                 _tracker = new DocumentTracker();
+                _tracker.History.Log = Log;
                 _tracker.Attach(app.ControlledApplication);
 
                 var plans = new PlanStore(PlanStore.DefaultQueueRoot);
@@ -139,7 +140,7 @@ namespace Bimbridge.Addin
                 UpdateService.Stop();
                 _descriptor?.Delete();
                 _host?.Dispose();
-                if (_tracker != null) _tracker.Detach(app.ControlledApplication);
+                if (_tracker != null) { _tracker.Detach(app.ControlledApplication); _tracker.History.Dispose(); }
                 _main?.Dispose();
                 _journal?.Dispose();
             }
@@ -204,18 +205,54 @@ namespace Bimbridge.Addin
                     "Bring AutoCAD blocks into Revit as families, symbols and details, with a preview first.",
                     "Opens the CAD → Revit window with the connected AutoCAD and the blocks marked there with Send to Revit."));
 
-                // Changes (Change Lens): paint what the AI did in the active view, one execution per press, and remove it.
+                // Agent (2.5): find where the AI is working and cite this model in the chat.
+                var agent = app.CreateRibbonPanel(TabName, "Agent");
+                agent.AddItem(Tile("BimbridgeGoToChanges", "Go to\nchanges", typeof(GoToChangesCommand), Icons.Glyph.GoTo,
+                    "Open the sheet where the AI made its latest change and select those elements.",
+                    "Opens the sheet that holds the view with the latest AI change and selects the elements. If the view is not on a sheet, " +
+                    "opens the view and zooms to them. Press again within a minute to step back through earlier changes. Read-only: never changes the model.",
+                    anyTime: false));
+                agent.AddStackedItems(
+                    Tile("BimbridgeCopyProjectId", "Copy project ID", typeof(CopyProjectIdCommand), Icons.Glyph.ProjectId,
+                        "Copy a short ID of this model to cite it in your AI chat.",
+                        "Copies [BIMBRIDGE project BB-XXXX · model · dN]. Paste it so the agent works on THIS model when several Revit files are open. " +
+                        "The ID is stable: it comes from the model's Project Information, so it survives Save As and sync.",
+                        anyTime: false),
+                    Tile("BimbridgeHandoff", "Hand off", typeof(HandoffCommand), Icons.Glyph.Handoff,
+                        "An agent ran out of tokens? Copy a short brief so another agent continues its work.",
+                        "Copies the agents' goal/next-step notes and the latest AI changes of this project (a few hundred tokens, not the whole conversation). " +
+                        "Paste it into Codex, Claude or a local model. The other agent can also ask for it with: continue BB-XXXX.",
+                        anyTime: false));
+
+                // Changes (Change Lens): one revision cloud per element the AI changed, from the change history.
                 var changes = app.CreateRibbonPanel(TabName, "Changes");
                 Runtime.PaintButton = changes.AddItem(Tile("BimbridgePaintChanges", "Paint\nchanges", typeof(PaintChangesCommand), Icons.Glyph.Paint,
-                    "Color in the active view what the AI created (green) and modified (amber).",
-                    "Each press paints the next AI execution that is not painted yet, oldest first. In Hold mode every approved plan is one execution, " +
-                    "so you can paint them one by one in the order you applied them. Only the view's per-element overrides change: no views, worksets " +
-                    "or parameters are created, and Unpaint restores the previous look.",
+                    "Draw a magenta revision cloud around each element the AI changed in this view.",
+                    "Reads the AI change history of this project and draws ONE cloud per element, even if it was moved or edited many times. " +
+                    "Pressing it again never loses clouds: it only adds the missing ones and refits a cloud whose element moved. " +
+                    "Clouds use the revision \"BIMBRIDGE - AI changes\". In 3D views, where clouds do not exist, it colors the elements as before.",
                     anyTime: false)) as PushButton;
                 Runtime.UnpaintButton = changes.AddItem(Tile("BimbridgeUnpaintChanges", "Unpaint", typeof(UnpaintChangesCommand), Icons.Glyph.Unpaint,
-                    "Remove the colors of the last painted execution.",
-                    "Restores each element's previous overrides in the view where it was painted. Press again to go back one more execution.",
+                    "Remove the BIMBRIDGE clouds from this view.",
+                    "Deletes only the clouds BIMBRIDGE drew in the active view. The change history is untouched, so Paint changes can redraw them at any time. " +
+                    "When no BIMBRIDGE cloud is left in the model, its revision is removed too.",
                     anyTime: false)) as PushButton;
+
+                // Log (2.5): the project's change history as Markdown, to attach to an AI agent.
+                var log = app.CreateRibbonPanel(TabName, "Log");
+                log.AddItem(Tile("BimbridgeLogAi", "AI\nchanges", typeof(AiChangesLogCommand), Icons.Glyph.LogAi,
+                    "Save a .md with every change made by any AI agent, with timestamps.",
+                    "Asks where to save. Lists each AI transaction since the project started: agent, time, view, action and element IDs. Written to be attached to an AI agent.",
+                    anyTime: false));
+                log.AddItem(Tile("BimbridgeLogUser", "Manual\nchanges", typeof(ManualChangesLogCommand), Icons.Glyph.LogUser,
+                    "Save a .md with the changes you made by hand.",
+                    "Asks where to save. Each Revit transaction is one line; Ctrl+Z is one short \"Undo\" line and the undone action is struck through. " +
+                    "Only names and IDs are stored, never geometry.",
+                    anyTime: false));
+                log.AddItem(Tile("BimbridgeLogAll", "All\nchanges", typeof(AllChangesLogCommand), Icons.Glyph.LogAll,
+                    "Save one .md with AI and manual changes in time order.",
+                    "Asks where to save. Same format as the other two, merged in one timeline with an AI / User column.",
+                    anyTime: false));
 
                 // Model: work on the current model.
                 var model = app.CreateRibbonPanel(TabName, "Model");
@@ -272,6 +309,19 @@ namespace Bimbridge.Addin
         private static void OnViewActivated(object sender, Autodesk.Revit.UI.Events.ViewActivatedEventArgs e)
         {
             try { DocRegistry.Instance.SetActive(e.Document); } catch (Exception) { }
+            // 2.5: the change history notes in which view each change happened (ViewActivated is cheap; Idling is not needed).
+            try
+            {
+                var t = Runtime.Tracker;
+                var v = e.CurrentActiveView;
+                if (t != null && v != null)
+                {
+                    t.ActiveViewDoc = DocRegistry.Instance.IdOf(e.Document);
+                    t.ActiveViewName = v.Name;
+                    System.Threading.Interlocked.Exchange(ref t.ActiveViewId, Ids.ToLong(v.Id));
+                }
+            }
+            catch (Exception) { }
         }
 
         private static void OnIdling(object sender, Autodesk.Revit.UI.Events.IdlingEventArgs e)
