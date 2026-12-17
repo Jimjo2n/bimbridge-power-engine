@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.1: handoff fix
+
+- **Hand off now includes BIMBRIDGE tasks and queued plans.** The brief lists the model's unfinished tasks (and those updated in the last 3 days) with their compact continuation line, and the plans waiting in the Queue with their summaries. Before, it showed only notes and changes, so it looked empty while an agent had a task in progress.
+- **Automatic notes.** Every applied plan leaves a note with its summary, so the next agent knows what was done even if the previous one never wrote `note`.
+- `continue BB-XXXX` also reads the open model's tasks when that model is the one asked for.
+
 ## 2.5.0: Agent, Log, handoff and change clouds
 
 - **Agent panel.** *Go to changes* opens the sheet that holds the view with the latest AI change and selects those elements (if the view is not on a sheet, it opens the view and zooms to them); pressing again within a minute steps back through earlier changes. *Copy project ID* copies `[BIMBRIDGE project BB-XXXX · model · dN]` to cite the model in the AI chat. The ID comes from the Project Information UniqueId, so it survives Save As and sync.

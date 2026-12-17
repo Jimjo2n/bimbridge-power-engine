@@ -326,7 +326,7 @@ namespace Bimbridge.Bridge
             var words = cmd.Positional;
             string project = null, title = null;
             if (verb == "continue" && words.Count > 0 && AgentHandoff.IsProjectId(words[0])) project = words[0].ToUpperInvariant();
-            if (project == null)
+            if (verb != "note" || project == null)
             {
                 if (_project == null || verb != "note")
                 {
@@ -337,7 +337,7 @@ namespace Bimbridge.Bridge
                         title = d.TryGetValue("document", out var t) ? t as string : null;
                     }
                 }
-                project = _project;
+                project = project ?? _project;
             }
             if (project == null) return ("no project: open a model in Revit, or use continue BB-XXXX (the id from Copy project ID)", null, null, true);
             try
@@ -350,7 +350,9 @@ namespace Bimbridge.Bridge
                     return ("noted (" + project + ")", null, null, false);
                 }
                 var history = ChangeHistory.ReadFile(Path.Combine(AgentHandoff.ChangesDir, project + ".jsonl"));
-                return (AgentHandoff.Brief(project, title, ChangeHistory.Resolve(history)), null, null, false);
+                // Tasks match by title: only when the open model is the project asked for.
+                var tasks = project == _project ? AgentHandoff.TaskLines(null, title) : new List<string>();
+                return (AgentHandoff.Brief(project, title, ChangeHistory.Resolve(history), tasks), null, null, false);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is IOException || ex is UnauthorizedAccessException)
             {
