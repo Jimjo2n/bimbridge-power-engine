@@ -63,6 +63,35 @@ namespace Bimbridge.Addin.Revit
         /// <summary>Change Lens: what each AI execution touched, to paint it in the active view.</summary>
         public readonly ChangeLedger Changes = new ChangeLedger();
 
+        /// <summary>2.5: durable per-project history (AI and user) behind the Log buttons, the clouds and Go to changes.</summary>
+        public readonly ChangeHistory History = new ChangeHistory(Home.Sub("changes"));
+
+        /// <summary>Active view, refreshed on Idling (the change event has no UI access). Only used for the document it belongs to.</summary>
+        public volatile string ActiveViewDoc, ActiveViewName;
+        public long ActiveViewId;
+
+        /// <summary>Elements whose category is looked up per transaction (enough to describe it; the rest are counted).</summary>
+        public const int CategoryLookups = 200;
+
+        private readonly Dictionary<string, string> _projectIds = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Short project id (BB-XXXX) shown by "Copy project ID" and used as the history file name. Seeded with the Project
+        /// Information UniqueId, so it survives Save As, moving the file and syncing; families use their title.
+        /// </summary>
+        public string ProjectIdOf(Document doc)
+        {
+            var reg = RegKey(doc);
+            if (reg == null) return null;
+            lock (_lock) if (_projectIds.TryGetValue(reg, out var known)) return known;
+            string seed;
+            try { seed = doc.IsFamilyDocument ? "family|" + doc.Title : doc.ProjectInformation?.UniqueId ?? doc.Title; }
+            catch (Exception) { seed = doc.Title; }
+            var id = ChangeHistory.ShortId(seed);
+            lock (_lock) _projectIds[reg] = id;
+            return id;
+        }
+
         public VersionRegistry For(Document doc)
         {
             var key = RegKey(doc);
@@ -165,6 +194,7 @@ namespace Bimbridge.Addin.Revit
                     e.GetModifiedElementIds().Select(Ids.ToLong),
                     e.GetDeletedElementIds().Select(Ids.ToLong),
                     author);
+                RecordHistory(doc, e, names, ours);
                 if (ours)
                     Changes.Record(RegKey(doc), e.GetAddedElementIds().Select(Ids.ToLong), e.GetModifiedElementIds().Select(Ids.ToLong),
                         e.GetDeletedElementIds().Select(Ids.ToLong), CurrentWriter);
@@ -175,6 +205,43 @@ namespace Bimbridge.Addin.Revit
             {
                 // Never let an exception escape inside a Revit event.
             }
+        }
+
+        /// <summary>Appends the transaction to the project history (memory only; flushed in the background).</summary>
+        private void RecordHistory(Document doc, DocumentChangedEventArgs e, ICollection<string> names, bool ours)
+        {
+            try
+            {
+                var op = e.Operation;
+                string kind;
+                if (op == UndoOperation.TransactionCommitted) kind = ChangeEntry.OpCommit;
+                else if (op == UndoOperation.TransactionUndone) kind = ChangeEntry.OpUndo;
+                else if (op == UndoOperation.TransactionRedone) kind = ChangeEntry.OpRedo;
+                else return; // rolled back: nothing happened
+                var project = ProjectIdOf(doc);
+                // Undo/redo is always pressed by the person, even when it reverts an AI transaction.
+                var source = ours && kind == ChangeEntry.OpCommit ? "ai:" + (CurrentWriter ?? "agent") : ChangeEntry.User;
+                var added = e.GetAddedElementIds();
+                var modified = e.GetModifiedElementIds();
+                Dictionary<long, string> cats = null;
+                if (kind == ChangeEntry.OpCommit)
+                {
+                    cats = new Dictionary<long, string>();
+                    foreach (var id in added.Concat(modified))
+                    {
+                        if (cats.Count >= CategoryLookups) break;
+                        var el = doc.GetElement(id);
+                        if (el == null || el is ElementType || el is View) continue;
+                        cats[Ids.ToLong(id)] = el.Category?.Name;
+                    }
+                }
+                var docReg = RegKey(doc);
+                var onActive = docReg != null && docReg == ActiveViewDoc;
+                History.Record(project, source, kind, names == null ? "" : string.Join(" + ", names),
+                    added.Select(Ids.ToLong), modified.Select(Ids.ToLong), e.GetDeletedElementIds().Select(Ids.ToLong),
+                    onActive ? ActiveViewName : null, onActive ? System.Threading.Interlocked.Read(ref ActiveViewId) : 0, cats);
+            }
+            catch (Exception) { }
         }
 
         private void OnSynced(object sender, DocumentSynchronizedWithCentralEventArgs e)
@@ -201,6 +268,7 @@ namespace Bimbridge.Addin.Revit
                 if (key == null) return;
                 lock (_lock) _docs.Remove(RegKey(e.Document));
                 Changes.Forget(RegKey(e.Document));
+                try { History.FlushAll(); } catch (Exception) { }
                 var handle = DocRegistry.Instance.Forget(e.Document);
                 DocumentClosed?.Invoke(key);
                 if (handle != null) DocumentHandleClosed?.Invoke(handle);

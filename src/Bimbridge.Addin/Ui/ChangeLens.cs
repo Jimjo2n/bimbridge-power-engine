@@ -118,27 +118,27 @@ namespace Bimbridge.Addin.Ui
         }
     }
 
-    /// <summary>Paint changes: next AI execution not painted yet, in the active view.</summary>
+    /// <summary>Paint changes: one revision cloud per AI-changed element in the active view (2.5); 3D views keep the colors.</summary>
     [Transaction(TransactionMode.Manual)]
     public sealed class PaintChangesCommand : IExternalCommand
     {
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
         {
             if (!Guard.Ready()) return Result.Cancelled;
-            var r = ChangeLens.Paint(data.Application);
+            var r = ChangeClouds.Paint(data.Application);
             Runtime.OnIdling(data.Application);
             return r;
         }
     }
 
-    /// <summary>Unpaint: removes the colors of the last painted execution.</summary>
+    /// <summary>Unpaint: removes the BIMBRIDGE clouds of the active view (in 3D, the colors of the last painted execution).</summary>
     [Transaction(TransactionMode.Manual)]
     public sealed class UnpaintChangesCommand : IExternalCommand
     {
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
         {
             if (!Guard.Ready()) return Result.Cancelled;
-            var r = ChangeLens.Unpaint(data.Application);
+            var r = ChangeClouds.Unpaint(data.Application);
             Runtime.OnIdling(data.Application);
             return r;
         }

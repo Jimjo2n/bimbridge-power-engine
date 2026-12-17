@@ -255,20 +255,12 @@ namespace Bimbridge.Addin.Ui
         private static int _pending, _pendingCheckedAt;
         private static int? _shownHeld, _shownPending;
 
-        /// <summary>Change Lens counters (runs to paint / painted) for the active document.</summary>
+        /// <summary>Change Lens counter: AI-changed elements still alive in the active project (clouds Paint can draw).</summary>
         private static void UpdateLens(Document doc)
         {
-            var lensKey = DocumentTracker.LedgerKey(doc);
-            if (PaintButton != null)
-            {
-                var n = Tracker.Changes.Unpainted(lensKey);
-                PaintButton.ItemText = n == 0 ? "Paint\nchanges" : "Paint\nchanges · " + n;
-            }
-            if (UnpaintButton != null)
-            {
-                var n = Tracker.Changes.Painted(lensKey);
-                UnpaintButton.ItemText = n == 0 ? "Unpaint" : "Unpaint · " + n;
-            }
+            if (PaintButton == null) return;
+            var n = doc == null ? 0 : Tracker.History.AiCount(Tracker.ProjectIdOf(doc));
+            PaintButton.ItemText = n == 0 ? "Paint\nchanges" : "Paint\nchanges · " + n;
         }
 
         private static void UpdateRibbon(int sessions, bool paused, bool hold, int held)
