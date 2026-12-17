@@ -99,7 +99,7 @@ namespace Bimbridge.Engine
             sb.Append("Continue the work of the previous agent on this Revit model. Do not redo what is listed as done.\n\n");
 
             sb.Append("## Goal and next step (agent notes, newest last)\n");
-            if (notes.Count == 0) sb.Append("- No notes. Ask the user for the goal; the changes below show what was being done.\n");
+            if (notes.Count == 0) sb.Append("- No notes yet. The tasks, plans and changes below show what was being done; ask the user if the goal is unclear.\n");
             foreach (var n in notes) sb.Append("- ").Append(Local(n.Utc)).Append(' ').Append(n.Agent).Append(": ").Append(n.Text).Append('\n');
 
             sb.Append("\n## Last AI changes (newest first)\n");
@@ -124,14 +124,36 @@ namespace Bimbridge.Engine
             var extras = (extra ?? Enumerable.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
             if (extras.Count > 0)
             {
-                sb.Append("\n## Pending\n");
+                sb.Append("\n## Tasks and pending plans\n");
                 foreach (var x in extras) sb.Append("- ").Append(x).Append('\n');
             }
             sb.Append("\n## How to continue\n");
             sb.Append("- `ctx agent=<you>` first, then check the elements above with `get <ids>` before changing them.\n");
-            sb.Append("- Leave a note when the goal or next step changes: `note <goal; next step>`.\n");
+            sb.Append("- Leave a note when the goal or next step changes: `note <goal; next step>`. A task continues with `act \"task resume <id>\"`.\n");
             sb.Append("- Full history for the user: Log panel on the BIMBRIDGE ribbon.\n");
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// BIMBRIDGE tasks of this model that another agent may need to continue: unfinished ones first, then those updated in
+        /// the last 3 days. Matched by document key or title. One compact continuation line each (TaskSummary).
+        /// </summary>
+        public static List<string> TaskLines(string docKey, string title, int max = 3, Tasks.TaskStore store = null)
+        {
+            var lines = new List<string>();
+            try
+            {
+                store = store ?? new Tasks.TaskStore();
+                var since = DateTime.UtcNow.AddDays(-3);
+                bool Mine(Tasks.TaskRecord t) => t.Docs.Any(d => (docKey != null && string.Equals(d.Key, docKey, StringComparison.OrdinalIgnoreCase)) ||
+                                                                 (title != null && string.Equals(d.Title, title, StringComparison.OrdinalIgnoreCase)));
+                bool Open(Tasks.TaskRecord t) => t.State != Tasks.TaskState.Applied && t.State != Tasks.TaskState.Cancelled;
+                bool Recent(Tasks.TaskRecord t) => DateTime.TryParse(t.Updated ?? t.Created, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var u) && u.ToUniversalTime() >= since;
+                foreach (var t in store.List().Where(Mine).Where(t => Open(t) || Recent(t)).OrderBy(t => Open(t) ? 0 : 1).Take(max))
+                    lines.Add(Tasks.TaskSummary.Continuation(t, store.LoadUnits(t.Id)));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException) { }
+            return lines;
         }
 
         private static string Clean(string action)

@@ -124,8 +124,15 @@ namespace Bimbridge.Addin.Ui
             if (doc == null) { TaskDialog.Show("BIMBRIDGE", "Open a model first."); return Result.Cancelled; }
             var tracker = Runtime.Tracker;
             var project = tracker.ProjectIdOf(doc);
-            var extra = new List<string>();
-            if (Runtime.HeldCount > 0) extra.Add(Runtime.HeldCount + " plan(s) waiting in the Queue (Hold mode): review them before planning the same again.");
+            var extra = AgentHandoff.TaskLines(DocumentTracker.KeyOf(doc), doc.Title);
+            try
+            {
+                var key = DocumentTracker.KeyOf(doc);
+                if (key != null && Runtime.Plans != null)
+                    foreach (var p in Runtime.Plans.Held(key).Take(5))
+                        extra.Add("Plan " + p.Id + " waiting in the Queue (Hold): " + (p.Summary ?? "") + ". Do not plan it again.");
+            }
+            catch (Exception) { }
             string brief;
             try { brief = AgentHandoff.Brief(project, doc.Title, tracker.History.Load(project), extra); }
             catch (Exception ex) { TaskDialog.Show("BIMBRIDGE", "Could not build the handoff: " + ex.Message); return Result.Failed; }

@@ -41,7 +41,20 @@ namespace Bimbridge.Addin.Revit
             ledger?.BeginRun(key, label);
             ApplyResult r = null;
             try { return r = new PlanApplier(doc, plan, subBatch, label).Run(); }
-            finally { ledger?.EndRun(key, r != null && r.Status == PlanStatus.Applied); }
+            finally
+            {
+                ledger?.EndRun(key, r != null && r.Status == PlanStatus.Applied);
+                // Handoff: every applied plan leaves an automatic note, so another agent knows what was done even without notes.
+                if (r != null && r.Status == PlanStatus.Applied && !string.IsNullOrWhiteSpace(plan.Summary))
+                {
+                    try
+                    {
+                        AgentHandoff.AddNote(Ui.Runtime.Tracker.ProjectIdOf(doc), plan.ReceiptAgent ?? plan.Client ?? "agent",
+                            "applied plan " + plan.Id + ": " + plan.Summary);
+                    }
+                    catch (System.Exception) { }
+                }
+            }
         }
 
         /// <summary>alpha3: applies the plan with the SAME engine (conflicts, batches, @n, failures), re-reads, and rolls back the whole group.</summary>
